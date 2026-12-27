@@ -6,6 +6,7 @@ from landmarks import stone,sculpture
 from planting import garden
 from entrances import gardens
 from mobility import mobility
+from district import hinterland
 def generate():
     landscape()
     stone()
@@ -17,6 +18,7 @@ def generate():
     furniture()
     plant()
     garden()
+    hinterland()
     ranges()
     print('Geometry:',len(site['buildings']),'building volumes,',len(site['trees']),'trees,',
           len(site['lights']),'lights,',sum(sum(map(len,g.values())) for g in parts.values()),'faces',flush=True)

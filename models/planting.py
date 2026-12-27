@@ -53,11 +53,11 @@ def garden():
         if k==2:
             for i in range(5):
                 post('copper',x,z,.42+i*.38,h*.0186,.066,8)
-    # Circular flower beds make the plinth sit into the plaza.
-    for i in range(114):
-        a=i*tau/114
-        k=r.uniform(9.93,10.68)
-        shrub(-2.85+k*cos(a),227+k*sin(a),r.uniform(.47,.74),r.uniform(1.2,1.78),1,.47)
+    from groves import groves,low_garden
+    groves()
+    low_garden(shrub)
+    from plaza import beds
+    beds(shrub)
     for i in range(24):
         a=tau*i/24
         shrub(68+7.2*cos(a),-364+7.2*sin(a),.88,2.68,i%2,.13)

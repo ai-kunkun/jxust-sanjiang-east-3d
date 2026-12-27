@@ -9,6 +9,8 @@ from export import export_glb,linear
 from environment import bake,daylight
 import bpy
 from mathutils import Vector
+from proof import atmosphere,camera_light
+from botany import species,export_plants
 
 def parse():
     a=argparse.ArgumentParser()
@@ -46,14 +48,15 @@ def material(name):
         bs.inputs['Emission Color'].default_value=(*linear('aaddff'),1)
         bs.inputs['Emission Strength'].default_value=.36 if name=='hill' else .58
         bs.inputs['Base Color'].default_value=(*[v*.35 for v in color],1)
-    if name in ['glass','pane','greenGlass','pool','curtain','water','steel','silver','rail']:
-        bs.inputs['Metallic'].default_value=.34
-        bs.inputs['Roughness'].default_value=.14 if name=='water' else .28
+    if name in ['verdigris','graniteJet','blackWater','rib','ribShade','glass','pane','greenGlass','pool','curtain','water','steel','silver','rail']:
+        bs.inputs['Metallic'].default_value=.77 if name=='water' else .34
+        if name=='water':bs.inputs['Base Color'].default_value=(.74,.82,.88,1.)
+        bs.inputs['Roughness'].default_value=.026 if name=='water' else .28
     if name in ('stone','mortar','paving','lawn','grass','water','slate','sand','asphalt','leaf','hedge','bark'):
         nodes=m.node_tree.nodes;links=m.node_tree.links
         tex=nodes.new('ShaderNodeTexCoord');tex.location=(-900,-40)
         noise=nodes.new('ShaderNodeTexNoise');noise.location=(-680,10)
-        noise.inputs['Scale'].default_value=2.2 if name in ('leaf','grass') else 5.4 if name=='stone' else 7.9
+        noise.inputs['Scale'].default_value=2.2 if name in ('leaf','grass') else 5.4 if name=='stone' else .46 if name=='water' else 7.9
         noise.inputs['Detail'].default_value=5
         noise.inputs['Roughness'].default_value=.72
         links.new(tex.outputs['Object'],noise.inputs['Vector'])
@@ -62,10 +65,10 @@ def material(name):
         for el,mult,p in zip(ramp.color_ramp.elements,[.48 if rough else .77,1.48 if rough else 1.1],[.25,.72]):
             el.position=p;el.color=(*[v*mult for v in color],1)
         links.new(noise.outputs['Fac'],ramp.inputs['Fac'])
-        links.new(ramp.outputs['Color'],bs.inputs['Base Color'])
+        if name!='water':links.new(ramp.outputs['Color'],bs.inputs['Base Color'])
         bump=nodes.new('ShaderNodeBump');bump.location=(-290,-130)
-        bump.inputs['Distance'].default_value=.023 if name=='water' else .044
-        bump.inputs['Strength'].default_value=.25 if name!='stone' else .71
+        bump.inputs['Distance'].default_value=.007 if name=='water' else .044
+        bump.inputs['Strength'].default_value=.12 if name=='water' else .25 if name!='stone' else .71
         links.new(noise.outputs['Fac'],bump.inputs['Height'])
         links.new(bump.outputs[0],bs.inputs['Normal'])
     return m
@@ -91,35 +94,46 @@ def mesh_from(name,batches):
 def tree_mesh(k):
     section('templates/'+str(k))
     r=random.Random(57+k)
-    if k==2:
-        post('bark',0,0,0,.023,.82,7,.014)
-        for j in range(27):
-            a=j*2.4;l=r.uniform(.23,.45)
-            def v(t,u):return(l*t*cos(a)-u*sin(a),l*t*sin(a)+u*cos(a),.82+sin(pi*t)*.122-t*(.28 if j%3 else -.09))
-            for i in range(5):
-                p=i/5;q=(i+1)/5
-                face('leaf'if j%3 else 'hedge',[v(p,-.016),v(q,-.015),v(q,.015),v(p,.016)])
+    def spray(x,z,y,sz,tone):
+        for m in range(32):
+            a=r.uniform(0,tau);d=r.uniform(.13,1.)*sz
+            xx=x+d*cos(a);zz=z+d*sin(a);yy=y+r.uniform(-.71,.6)*sz
+            w=r.uniform(.012,.022);l=r.uniform(.028,.052)
+            delta=r.uniform(-.021,.033)
+            face(tone if m%3 else 'leaf',[(xx-l*cos(a),zz-l*sin(a),yy-delta),
+                (xx-w*sin(a),zz+w*cos(a),yy+.003),(xx+l*cos(a),zz+l*sin(a),yy+delta),
+                (xx+w*sin(a),zz-w*cos(a),yy-.004)])
+    if k==2:raise ValueError('Palm uses the shared mesh')
     elif k==3:
-        post('bark',0,0,0,.018,.55,5,.009)
-        for j in range(5):post('bush'if j%2 else 'hedge',0,0,.21+.123*j,.23-j*.025,.29,9,.025)
-    else:
-        post('bark',0,0,0,.021,.68,7,.011)
-        for j in range(13):
-            a=j*2.4;d=r.uniform(.06,.27);h=.57+(j/13)*.3
+        post('bark',0,0,0,.018,.91,6,.006)
+        for j in range(104):
+            a=j*2.4
+            h=.23+j*.00704
+            d=r.uniform(.061,.24)*(1.33-h*1.29)
             x,z=d*cos(a),d*sin(a)
-            if j<7:segment('bark',(0,0,.35),(x,z,h),.011,4,.005)
-            oval(r.choice(['leaf','hedge','shrub'] if k==0 else ['leaf','leaf','shrub']),x,z,h,
-                r.uniform(.22,.36),r.uniform(.19,.37),r.uniform(.21,.39),7,4)
-            for m in range(14):
-                xx=x+r.uniform(-.14,.14);zz=z+r.uniform(-.14,.14);yy=h+r.uniform(-.12,.12)
-                oval(r.choice(['leaf','hedge','shrub']),xx,zz,yy,.106,.124,.114,4,2)
+            segment('bark',(0,0,h+.025),(x,z,h),.004,3,.001)
+            spray(x,z,h,.064,'bush' if j%4 else 'hedge')
+    else:
+        post('bark',0,0,0,.015,.78,8,.008)
+        for j in range(14):
+            a=j*2.4;d=r.uniform(.119,.235)*(1.-.54*j/14);h=.52+(j/14)*.392
+            x,z=d*cos(a),d*sin(a)
+            segment('bark',(0,0,.269+j*.028),(x,z,h),.0086,5,.0038)
+            for m in range(9):
+                t=a+m*2.4;radius=r.uniform(.048,.145)
+                xx=x+radius*cos(t);zz=z+radius*sin(t);yy=h+r.uniform(-.027,.097)
+                segment('bark',(x,z,h),(xx,zz,yy),.0025,3,.001)
+                tone=r.choice(['leaf','hedge','shrub','bush'] if k==0 else ['leaf','leaf','shrub'])
+                spray(xx,zz,yy,.085,tone)
     g=parts.pop('templates/'+str(k))
     return mesh_from('Linked tree '+str(k),g)
-def put_trees():
-    meshes=[tree_mesh(i) for i in range(4)]
+def put_trees(templates):
+    meshes={i:tree_mesh(i) for i in [0,1,3]}
+    linked={key:mesh_from(f'Botanic specimen {key[0]}.{key[1]}',g) for key,g in templates.items()}
     c=collection('11 植被 · Linked trees')
     for i,(x,z,h,k,seed) in enumerate(site['trees']):
-        ob=bpy.data.objects.new(f'Tree.{i:04}',meshes[k]);ob.location=(x,-z,0)
+        model=meshes[k] if k in meshes else linked[k,seed%2]
+        ob=bpy.data.objects.new(f'Tree.{i:04}',model);ob.location=(x,-z,0)
         scale=.85+(seed%301)*.001
         ob.scale=(h*scale,h*scale,h);ob.rotation_euler.z=seed%628/100
         c.objects.link(ob)
@@ -128,16 +142,16 @@ def put_beds():
     """Linked meshes also used for close-up Cycles reference shots."""
     c=collection('11 低矮植被与水草')
     variants=[]
-    for k in range(4):
+    for k in range(5):
         name='templates/cover'+str(k)
         section(name)
         r=random.Random(3800+k)
-        if k<2:
+        if k<2 or k==4:
             for j in range(16):
                 a=j*2.4;d=r.uniform(.09,.38);x,z=d*cos(a),d*sin(a)
                 y=.33+.49*j/16-.16*d
-                oval(r.choice(['shrub','hedge','leaf']),x,z,y,.456,.408,.51,6,3)
-                if k:
+                oval(r.choice(['bush','mud','reveal'] if k==4 else ['shrub','hedge','leaf']),x,z,y,.456,.408,.51,6,3)
+                if k==1:
                     for i in range(5):
                         oval(r.choice(['rose','white','pink']),x+r.uniform(-.14,.14),z+r.uniform(-.16,.16),y+.24,.063,.07,.068,4,2)
         else:
@@ -196,6 +210,7 @@ def lighting(scene):
         cd.clip_end=5000;cd.clip_start=.09
         ob=bpy.data.objects.new(cam['id'],cd);collection('13 Cameras').objects.link(ob)
         aim(ob,cam['p'],cam['target'])
+        if 'roll' in cam:ob.rotation_euler.rotate_axis('Z',cam['roll'])
         ob['source']=cam.get('source','design');ob['label']=cam['label']
     scene.camera=bpy.data.objects['entrance']
     scene['site_origin']='Library. +X along campus east, +Y along campus north, Z up. 28.73 deg rotation.'
@@ -223,13 +238,16 @@ def make():
     bpy.context.view_layer.update()
     export_glb(objects)
     bake()
+    templates=species()
+    export_plants(templates)
     if opts.web_only:return
-    put_trees()
+    put_trees(templates)
     put_beds()
     scene=bpy.context.scene
     scene.unit_settings.system='METRIC'
     bpy.context.preferences.filepaths.save_version=0
     lighting(scene)
+    atmosphere(scene)
     bpy.context.view_layer.update()
     bpy.ops.wm.save_as_mainfile(filepath=str(project),compress=True)
     print('Saved editable scene:',project.name,flush=True)
@@ -249,4 +267,5 @@ if opts.renders:
         scene.render.resolution_y=round(opts.width*cam['ratio'][1]/cam['ratio'][0])
         scene.render.filepath=str(opts.out.resolve()/(cam['id']+'.png'))
         print('Rendering',cam['id'],flush=True)
-        bpy.ops.render.render(write_still=True)
+        with camera_light(scene,cam.get('weather','day')):
+            bpy.ops.render.render(write_still=True)

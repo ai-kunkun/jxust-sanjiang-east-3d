@@ -22,6 +22,11 @@ ways = {int(i):v for i,v in source['ways'].items()}
 rng = random.Random(1958)
 # Color swatches are sRGB. The same names are used by the WebGL shaders.
 colors = {
+ 'limestone':'dec5a6','cement':'d1bfad','graniteJet':'252325','verdigris':'435455',
+ 'rib':'be9f80','ribShade':'887464','mullion':'413b34','cap':'b5a89b','seal':'ae3432','blackWater':'131e21',
+ 'bike':'05c2c1','carmine':'c21c39','ridge':'99999c','tileBlue':'465670','reveal':'72594a',
+ 'flagL':'eab238','flagC':'d51f15','flagR':'2567a0','flagStar':'ffd03d',
+ 'lantern':'afd7e5','litSign':'fafafa',
  'sand':'e5caa0','cream':'f1e3cd','trim':'fbf6ea','fins':'afac9f','shade':'8b7b6a',
  'slate':'394455','tile':'3c495c','dark':'24313b','steel':'819295','rail':'343b41',
  'copper':'9f5143','ruby':'bf332c','red':'bc2227','ink':'4f3b2b','inscription':'d32213',

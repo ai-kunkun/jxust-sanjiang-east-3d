@@ -1,0 +1,107 @@
+/* Offline fallback for this project path only. Filled at build time. */
+const revision=__REVISION__
+const assets=__ASSETS__
+const root=self.registration.scope
+const cachePrefix='jxust-east '+root+' '
+const cacheKey=cachePrefix+revision
+const absolute=p=>new URL(p,root).href
+const routes=['','coaster/']
+const audio=absolute(assets.find(name=>name.endsWith('.mp3')))
+const preload=assets.filter(name=>!name.endsWith('.mp3')).map(absolute)
+const indexURL=url=>{
+  if(url.origin!==self.location.origin)return
+  const key=url.origin+url.pathname
+  return routes.map(absolute).find(path=>key===path||key===path+'index.html')
+}
+async function install(){
+ const cache=await caches.open(cacheKey)
+ const previous=(await caches.keys()).filter(n=>n.startsWith(cachePrefix)&&n!==cacheKey)
+ const required=async path=>{
+    let response
+    const isHTML=routes.map(absolute).includes(path)
+    if(!isHTML){
+      // A content hash in the URL makes an older response safe to reuse.
+      for(const name of previous){
+        response=await (await caches.open(name)).match(path)
+        if(response)break
+      }
+    }
+    response=response||await fetch(path,{cache:isHTML?'no-cache':'force-cache',credentials:'same-origin'})
+    if(response.status!==200)throw new Error('Unavailable '+path)
+    if(isHTML&&!(await response.clone().text()).includes('"revision":"'+revision+'"'))throw new Error('Waiting for consistent release')
+    await cache.put(path,response)
+ }
+ // Only promote a complete release. Never include the optional soundtrack at install.
+ try{
+   await Promise.all(routes.map(p=>required(absolute(p))))
+   await Promise.all(preload.map(required))
+   for(const name of previous){
+      const music=await (await caches.open(name)).match(audio)
+      if(music){await cache.put(audio,music);break}
+   }
+   await self.skipWaiting()
+ }catch(e){await caches.delete(cacheKey);throw e}
+}
+self.addEventListener('install',e=>e.waitUntil(install()))
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  const names=(await caches.keys()).filter(name=>name.startsWith(cachePrefix)&&name!==cacheKey)
+  // Retain one previous release in case another tab is still using it.
+  await Promise.all(names.slice(0,-1).map(name=>caches.delete(name)))
+  await self.clients.claim()
+})()))
+self.addEventListener('message',event=>{
+ if(event.data==='version'&&event.ports[0])event.ports[0].postMessage(revision)
+})
+async function navigation(request,path){
+ const controller=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),4100)
+ try {
+    const response=await fetch(request,{signal:controller.signal})
+    if(response.ok||![408,429,500,502,503,504].includes(response.status))return response
+    const cached=await (await caches.open(cacheKey)).match(path)
+    return cached||response
+ }catch(error){
+    const cached=await (await caches.open(cacheKey)).match(path)
+    if(cached)return cached
+    throw error
+ }finally{clearTimeout(timeout)}
+}
+async function soundtrack(request){
+ const cache=await caches.open(cacheKey)
+ let full=await cache.match(audio)
+ if(!full){
+    full=await fetch(audio)
+    if(full.status!==200)return full
+    try{await cache.put(audio,full.clone())}catch{}
+ }
+ const range=request.headers.get('range')
+ if(!range)return full
+ const m=/^bytes=(\d*)-(\d*)$/.exec(range)
+ if(!m)return fetch(request)
+ const data=await full.arrayBuffer()
+ const n=data.byteLength
+ const start=m[1]?Number(m[1]):Math.max(0,n-Number(m[2]))
+ const end=m[1]&&m[2]?Math.min(n-1,Number(m[2])):n-1
+ if(start>end||start>=n)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+n}})
+ return new Response(data.slice(start,end+1),{status:206,headers:{
+   'Content-Range':'bytes '+start+'-'+end+'/'+n,'Content-Length':String(end+1-start),
+   'Content-Type':'audio/mpeg','Accept-Ranges':'bytes'
+ }})
+}
+async function resource(request){
+ const cache=await caches.open(cacheKey)
+ const match=await cache.match(request.url)
+ if(match)return match
+ const response=await fetch(request)
+ if(response.status===200)try{await cache.put(request.url,response.clone())}catch{}
+ return response
+}
+self.addEventListener('fetch',event=>{
+ const request=event.request
+ if(request.method!=='GET')return
+ const path=indexURL(new URL(request.url))
+ if(request.mode==='navigate'&&path)event.respondWith(navigation(request,path))
+ else if(request.url===audio)event.respondWith(soundtrack(request))
+ else if(preload.includes(request.url))event.respondWith(resource(request))
+})
+

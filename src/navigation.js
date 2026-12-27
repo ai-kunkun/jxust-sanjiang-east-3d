@@ -56,6 +56,7 @@ export function worldPhysics(site) {
     if(height>2.7)cover.insert({box,height},box)
   }
   for(const r of site.obstacles)addBox(...r)
+  for(const [x,z] of site.basins||[])addBox(x,z,6.2,6.2,10.65)
   for(const [x,z,h,k] of site.trees) {
     addBox(x,z,.34,.34,h*.65,0,0,'tree')
     const r=h*(k===3?.25:.46)
@@ -63,8 +64,11 @@ export function worldPhysics(site) {
     cover.insert({box,height:h*1.09},box)
   }
   for(const [x,z] of site.lights)addBox(x,z,.32,.32,7.4)
-  for(const [x,z,w,d,h,lo] of [[0,0,107,105,36,22],[233.65,359,102,60,33,10.7],
+  for(const [x,z,w,d,h,lo] of [[0,0,107,105,36,21.7],[233.65,359,102,60,33,10.7],
      [68,-612,62,10,8.1,6.3],[0,351,.39,.39,18,0]])addBox(x,z,w,d,h,0,lo)
+  if(site.libraryBank)for(const w of [1,-1]){
+    for(const x of [0,1])addBox(x*44.8*w,(1-x)*44.8*w,x?6:95,x?95:6,19.28,0,17.06)
+  }
   for (const s of [-1,1])addBox(s*1.98,351,.28,.28,16)
   // The floor already follows stair surfaces. A second platform box around them
   // would block walkers on the final riser, so only flight needs those solids.
@@ -95,6 +99,16 @@ export function worldPhysics(site) {
   function water(x,z,rad=0) {
     return site.water.some(([p,...holes])=>(inside(p,x,z)||(rad>0&&nearEdge(p,x,z,rad)))&&!holes.some(h=>inside(h,x,z)))
   }
+  function bank(x,z){
+    const b=site.libraryBank
+    if(!b)return null
+    const [m0,m1,r0,r1,top,base]=b
+    const q=Math.max(Math.abs(x),Math.abs(z))
+    if(q>m1)return null
+    const r=Math.hypot(x,z)
+    if(r>r1)return null
+    return top+(base-top)*Math.max(0,(q-m0)/(m1-m0),(r-r0)/(r1-r0))
+  }
   function floor(x,z) {
     for(const q of bridges) {
       const [u,v]=rel(x,z,q)
@@ -106,7 +120,10 @@ export function worldPhysics(site) {
       const [u,v]=rel(x,z,q)
       if(Math.abs(u)<=q.w/2&&v<=.04&&v>=-q.d-.04)return q.base+(q.top-q.base)*clamp(-v/q.d,0,1)
     }
+    const slope=bank(x,z)
+    if(slope!==null)return slope
     if(water(x,z,.39))return null
+    for(const [cx,cz,r] of site.basins||[])if(dist2(x,z,cx,cz)<(r+.31)**2)return null
     return .135
   }
   function height(x,z){

@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {gunzipSync} from 'node:zlib'
+import {unpackModel} from '../src/unpack.js'
 import {worldPhysics} from '../src/navigation.js'
 import {makeTrack,makeFlight} from '../src/routes.js'
 import {seasonal,cinematic} from '../src/climate.js'
@@ -16,7 +16,7 @@ test('Web model decompresses to the editable pipeline’s GLB',()=>{
  assert.equal(glb.toString('ascii',0,4),'glTF')
  assert.equal(glb.readUInt32LE(4),2)
  assert.equal(glb.readUInt32LE(8),glb.length)
- assert.ok(gunzipSync(readFileSync('assets/east.bin')).equals(glb))
+ assert.ok(Buffer.from(unpackModel(readFileSync('assets/east.bin'))).equals(glb))
  const doc=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)))
  assert.ok(doc.meshes[0].primitives.length>=30)
  const indices=doc.meshes[0].primitives.map(p=>doc.accessors[p.indices].count)

@@ -1,5 +1,6 @@
 """Compact glTF from the actual Blender loop triangles. No renderer plug-in needed."""
-import gzip,json,struct
+import json,struct
+from transport import fixed_positions,flat_normals,pack as pack_web
 from collections import defaultdict
 import numpy as np
 from geometry import ROOT, colors
@@ -52,10 +53,11 @@ def export_glb(objects):
         verts,index=np.unique(combined,axis=0,return_inverse=True)
         idx32=len(verts)>65534
         iv=add(index.reshape(-1).astype('<u4' if idx32 else '<u2'),'SCALAR',5125 if idx32 else 5123,34963)
-        positions=add(verts[:,:3].astype('<f4'),'VEC3',5126,34962,True)
-        normals=add(verts[:,3:].astype('<f4'),'VEC3',5126,34962)
+        pos=fixed_positions(verts[:,:3])
+        positions=add(pos,'VEC3',5126,34962,True)
+        normals=add(flat_normals(pos,index.reshape(-1)),'VEC3',5126,34962)
         attrs={'POSITION':positions,'NORMAL':normals}
-        shiny=name in ['glass','curtain','water','pool','pane','greenGlass']
+        shiny=name in ['verdigris','graniteJet','blackWater','rib','ribShade','glass','curtain','water','pool','pane','greenGlass']
         mat={'name':name,'doubleSided':True,
              'pbrMetallicRoughness':{'baseColorFactor':linear(colors[name])+[1.0],
             'metallicFactor':.24 if shiny else .04,'roughnessFactor':.22 if shiny else .84}}
@@ -69,6 +71,6 @@ def export_glb(objects):
     raw=pack('<4sII',b'glTF',2,28+len(data)+len(js))+pack('<I4s',len(js),b'JSON')+js+pack('<I4s',len(data),b'BIN\x00')+data
     p=ROOT/'models/east.glb';p.write_bytes(raw)
     # Avoid .gz extension, to prevent transparent HTTP decompression on some hosts.
-    zipped=gzip.compress(raw,compresslevel=7,mtime=0)
+    zipped=pack_web(raw)
     (ROOT/'assets/east.bin').write_bytes(zipped)
     print('Exported',total,'triangles,',len(raw),'bytes in GLB,',len(zipped),'over the wire',flush=True)

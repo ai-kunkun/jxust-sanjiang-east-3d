@@ -203,7 +203,11 @@ export function setupMap(site,places,action) {
  $('minus').onclick=()=>zoom(1/1.39)
  $('locate').onclick=reset
  $('search').oninput=names
- $('search').onkeydown=e=>{if(e.key==='Enter')$('placeList').querySelector('button')?.click()}
+ $('search').onkeydown=e=>{
+   if(e.key!=='Enter'||e.isComposing)return
+   e.preventDefault();e.stopPropagation()
+   $('placeList').querySelector('button')?.click()
+ }
  document.querySelectorAll('[data-line]').forEach(b=>b.onclick=()=>action('line',b.dataset.line))
  new ResizeObserver(draw).observe(map)
  return {open,preview,setLine,draw,close:()=>pop.close()}

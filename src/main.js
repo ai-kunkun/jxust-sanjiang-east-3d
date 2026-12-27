@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { enableOffline } from './cache.js'
 import site from '../data/world.json'
 import mainPlaces from '../data/places.json'
 import routes from '../data/routes.json'
@@ -40,7 +41,7 @@ function save(blob,name){
  setTimeout(()=>URL.revokeObjectURL(url),20000)
 }
 const modeNames={walk:'步行',fly:'自由飞行',flight:'自动航拍',ride:'四季过山车',panorama:'360° 全景'}
-const weatherIcons={day:'sun',dusk:'dusk',night:'moon',snow:'snow',rain:'rain'}
+const weatherIcons={day:'sun',golden:'dusk',afterglow:'dusk',dusk:'dusk',night:'moon',snow:'snow',rain:'rain'}
 const unitY=new T.Vector3(0,1,0)
 
 async function start(){
@@ -51,7 +52,7 @@ async function start(){
  const {scene,camera,weather}=engine
  const keys=new Set(),fingers=new Map()
  const joy={x:0,z:0}
- let mode='walk',previous='walk',baseFov=50,yaw=0,pitch=0,baseWeather='day'
+ let mode='walk',previous='walk',baseFov=50,frameAspect=0,roll=0,yaw=0,pitch=0,baseWeather='day'
  let lookX=0,lookY=0,bob=0,distance=0,time=0,frame=0,paused=false,rideDirection=1,tail=false,speed=1
  let id='gate',lineId='main',rig=null,ride=null,clock=0,clip=null,panoSpin=true,entryHeight=false
  let busy=false,first=true,map,lastSpot=-1,autoFrame=null,uiMuted=false,lastInput=0
@@ -66,21 +67,42 @@ async function start(){
    $('joy').firstElementChild.style.transform=''
    bob=0
  }
+ let listening=false
  function audioUI(){
-    setIcon($('sound').firstElementChild,music.paused?'mute':'sound')
-    const text=music.paused?'开启音乐':'关闭音乐'
+    setIcon($('sound').firstElementChild,listening?'sound':'mute')
+    const text=listening?'关闭音乐':'开启音乐'
     $('sound').title=text;$('sound').setAttribute('aria-label',text)
+    $('sound').setAttribute('aria-pressed',String(listening))
  }
- music.addEventListener('playing',audioUI)
- music.addEventListener('pause',audioUI)
+ function alignMusic(force=false){
+    if(!playerMode()||!listening||!music.readyState)return
+    const elapsed=clock*(mode==='flight'?flight.seconds:ride.seconds)
+    const offset=elapsed%Math.max(.01,music.duration||120)
+    if(force||(rideDirection===1&&Math.abs(music.currentTime-offset)>.56))music.currentTime=offset
+ }
+ function syncMusic(seek=false){
+    if(!listening)return
+    if(seek)alignMusic(true)
+    if(document.hidden||dialog()||(playerMode()&&paused)){
+       if(!music.paused)music.pause()
+       return
+    }
+    music.playbackRate=playerMode()?speed:1
+    if(music.paused)music.play().catch(e=>{
+       if(e.name==='AbortError'||!listening)return
+       listening=false;audioUI();tell('当前无法加载音乐，已保留漫游')
+    })
+ }
+ music.addEventListener('loadedmetadata',()=>alignMusic(true))
  function sound(){
-   if(!music.paused){music.pause();tell('音乐已暂停');return}
+   listening=!listening;audioUI()
+   if(!listening){music.pause();tell('音乐已暂停');return}
    if(!music.src)music.src=window.CAMPUS.urls['four-seasons.mp3']
-   if(mode==='ride'&&music.readyState===0)music.addEventListener('loadedmetadata',()=>{music.currentTime=clock*120},{once:true})
-   music.play().then(()=>tell('正在播放《三江四时》')).catch(()=>tell('音乐载入失败，仍可继续漫游'))
+   syncMusic(true)
+   tell(playerMode()&&paused?'音乐已开启，继续播放时响起':'正在播放《三江四时》')
  }
  function fit(){
-   const f=2*Math.atan(Math.tan(T.MathUtils.degToRad(baseFov)/2)*clamp(1.75/camera.aspect,.78,1.98))
+   const f=2*Math.atan(Math.tan(T.MathUtils.degToRad(baseFov)/2)*(frameAspect?clamp(frameAspect/camera.aspect,1,3.38):clamp(1.75/camera.aspect,.78,1.98)))
    const next=clamp(T.MathUtils.radToDeg(f),22,99)
    if(Math.abs(camera.fov-next)>.01){camera.fov=next;camera.updateProjectionMatrix()}
  }
@@ -88,14 +110,15 @@ async function start(){
     camera.position.fromArray(p.p)
     const v=new T.Vector3().fromArray(p.target).sub(camera.position).normalize()
     yaw=Math.atan2(v.x,-v.z);pitch=Math.asin(v.y);baseFov=p.fov
-    camera.up.copy(unitY);camera.rotation.set(pitch,-yaw,0,'YXZ')
+    roll=p.roll||0;frameAspect=p.frameAspect||(p.ratio?p.ratio[0]/p.ratio[1]:0)
+    camera.up.copy(unitY);camera.rotation.set(pitch,-yaw,roll,'YXZ')
     fit()
  }
  function freeLook(){
    camera.up.copy(unitY)
    angles.setFromQuaternion(camera.quaternion,'YXZ')
    pitch=clamp(angles.x,-1.49,1.49);yaw=-angles.y
-   camera.rotation.set(pitch,-yaw,0,'YXZ')
+   camera.rotation.set(pitch,-yaw,roll,'YXZ')
  }
  function closeWeather(){
    $('skyPanel').hidden=true
@@ -146,6 +169,7 @@ async function start(){
     }catch{}
  }
  function playUI(){
+    syncMusic()
     const button=$('pause')
     setIcon(button.firstElementChild,paused?'play':'pause')
     button.setAttribute('aria-label',paused?'继续':'暂停')
@@ -173,7 +197,7 @@ async function start(){
    return current
  }
  function travelPose(t){
-    clock=clamp(t)
+    clock=clamp(t);roll=0;frameAspect=0
     const obj=mode==='ride'?ride:flight
     const pose=obj.position(clock,rideDirection,tail)
     camera.position.copy(pose.position)
@@ -192,10 +216,10 @@ async function start(){
     $('seek').value=String(Math.round(clock*10000))
     $('clock').textContent=asTime(clock*obj.seconds)+' / '+asTime(obj.seconds)
     if(mode==='ride'){
-      const now=seasons[Math.min(3,Math.floor(clock*4))]
+      const now=clock>.962?'春 · 解冻':seasons[Math.min(3,Math.floor(clock*4))]
       $('playName').textContent=obj.name+' · '+now
       $('placeLabel').textContent=(obj.length*pose.u/1000).toFixed(2)+' km'
-      weatherUI(clock<.265?'day':clock<.455?'rain':clock<.51?'day':clock<.755?'dusk':'snow')
+      weatherUI(clock<.265?'day':clock<.455?'rain':clock<.51?'day':clock<.755?'dusk':clock<.97?'snow':'day')
     }else{
       $('playName').textContent='东园航拍 · '+(clock<.55?'白昼':clock<.84?'日落':'夜色')
       $('placeLabel').textContent='正在飞越'
@@ -219,24 +243,25 @@ async function start(){
        previous=mode==='walk'?'walk':'fly';panoSpin=true
     }
     mode=next
-    if(mode==='walk'&&!position&&old!=='walk'&&old!=='panorama'){
+    if(mode==='walk'&&!position&&old!=='walk'&&!(old==='panorama'&&previous==='walk')){
        const p=camera.position
        p.fromArray(physics.safe(p.x,p.z));entryHeight=false
        if(Math.abs(pitch)>.41)pitch=.05
-       baseFov=59
+       baseFov=59;roll=0;frameAspect=0
     }
-    if(mode==='fly'&&!position&&old==='walk')baseFov=57
+    if(mode==='fly'&&!position&&old==='walk'){baseFov=57;roll=0;frameAspect=0}
     if(playerMode()){
        clock=0;paused=false;rideDirection=1;tail=false;lookX=lookY=0;speed=1
        if(mode==='ride'){
          setupLine(lineId)
-         if(!music.paused)music.currentTime=0
+         if(listening&&music.readyState)music.currentTime=0
        }else map.setLine(flight.plot,false,lineId)
        setUrl(mode)
        travelPose(0)
        weather.update(0,time,camera,true)
     }
     modeUI()
+    syncMusic(true)
     fit()
  }
  function moveTo(spot,fromHash=false){
@@ -247,6 +272,7 @@ async function start(){
     }
     setMode(spot.kind==='air'?'fly':'walk',true)
     perspective(spot)
+    if(spot.weather&&!params.has('weather'))chooseWeather(spot.weather,true)
     if(mode==='walk'&&spot.id!=='gate')camera.position.fromArray(physics.safe(camera.position.x,camera.position.z))
     entryHeight=spot.id==='gate'
     nameSpot(spot)
@@ -255,12 +281,14 @@ async function start(){
     frame=0;distance=0
  }
  function jumpOnRide(x,z){
-    lookX=lookY=0;travelPose(ride.nearest(x,z));weather.update(0,time,camera,true)
+    lookX=lookY=0;travelPose(ride.nearest(x,z));weather.update(0,time,camera,true);syncMusic(true)
     tell('已定位到轨道的最近点')
  }
  function mapAction(type,value){
     if(type==='line'){
-       setupLine(value);travelPose(0);weather.update(0,time,camera,true)
+       setupLine(value);travelPose(0);weather.update(0,time,camera,true);syncMusic(true)
+       const v=camera.getWorldDirection(new T.Vector3())
+       map.preview(camera.position.x,camera.position.z,Math.atan2(v.x,-v.z),camera.position.y)
        return
     }
     if(type==='spot'){moveTo(value);return}
@@ -269,7 +297,7 @@ async function start(){
     setMode('walk',true)
     const target=physics.safe(x,z);camera.position.fromArray(target)
     yaw=Math.atan2(-target[0],target[2]);pitch=.085
-    baseFov=59;entryHeight=false
+    baseFov=59;entryHeight=false;roll=0;frameAspect=0
     nameSpot(nearest());setUrl('free')
     if(Math.hypot(x-target[0],z-target[2])>.5)tell('已落在附近可通行的位置')
     frame=0;distance=0
@@ -279,7 +307,7 @@ async function start(){
    clear();closeWeather()
    const p=camera.position
    const facing=camera.getWorldDirection(new T.Vector3())
-   map.preview(p.x,p.z,Math.atan2(facing.x,-facing.z),p.y);map.open(playerMode()?nearest().id:id)
+   map.preview(p.x,p.z,Math.atan2(facing.x,-facing.z),p.y);map.open(playerMode()?nearest().id:id);syncMusic()
  }
  function setFromHash(){
     let h
@@ -325,12 +353,12 @@ async function start(){
  window.addEventListener('keydown',controls)
  window.addEventListener('keyup',e=>keys.delete(e.code))
  window.addEventListener('blur',clear)
- document.addEventListener('visibilitychange',clear)
+ document.addEventListener('visibilitychange',()=>{clear();syncMusic(true)})
  window.addEventListener('hashchange',setFromHash)
  window.addEventListener('pointerdown',e=>{if(!e.target.closest('#skyPanel,#weather'))closeWeather()})
  for(const d of all('dialog')){
     d.querySelector('[data-close]').onclick=()=>d.close()
-    d.addEventListener('close',()=>{clear();canvas.focus()})
+    d.addEventListener('close',()=>{clear();canvas.focus();syncMusic(true)})
     d.addEventListener('click',e=>{if(e.target===d)d.close()})
  }
  const rotate=(dx,dy)=>{
@@ -397,7 +425,7 @@ async function start(){
    $('show').hidden=!on
    clear()
  }
- function showHelp(){clear();closeWeather();$('manual').showModal()}
+ function showHelp(){clear();closeWeather();$('manual').showModal();syncMusic()}
  async function fullScreen(){
    if(document.fullscreenElement){await document.exitFullscreen();return}
    try{
@@ -476,15 +504,15 @@ async function start(){
    if(mode==='ride')tell('点击声音图标，聆听原创配乐《三江四时》',3100)
  }
  $('pause').onclick=()=>{paused=!paused;playUI()}
- $('restart').onclick=()=>{paused=false;lookX=lookY=0;rideDirection=1;travelPose(0);playUI();if(!music.paused)music.currentTime=0}
+ $('restart').onclick=()=>{paused=false;lookX=lookY=0;rideDirection=1;travelPose(0);playUI();syncMusic(true)}
  $('speed').onclick=()=>{speed=speed===1?1.5:speed===1.5?.5:1;playUI()}
- $('reverse').onclick=()=>{rideDirection*=-1;lookX=lookY=0;playUI();travelPose(clock)}
- $('view').onclick=()=>{tail=!tail;lookX=lookY=0;playUI();travelPose(clock)}
+ $('reverse').onclick=()=>{rideDirection*=-1;lookX=lookY=0;playUI();travelPose(clock);syncMusic(true)}
+ $('view').onclick=()=>{tail=!tail;lookX=lookY=0;playUI();travelPose(clock);syncMusic(true)}
  $('leave').onclick=()=>setMode('fly')
  $('seek').oninput=e=>{
    travelPose(Number(e.target.value)/10000)
    weather.update(0,time,camera,true)
-   if(mode==='ride'&&!music.paused)music.currentTime=clock*119.99
+   alignMusic(true)
  }
  $('seek').onchange=()=>canvas.focus()
  function step(dt){
@@ -498,6 +526,7 @@ async function start(){
       if(keys.has('KeyA')||keys.has('ArrowLeft'))lookX-=dt*1.25
       if(keys.has('KeyD')||keys.has('ArrowRight'))lookX+=dt*1.25
       travelPose(clock)
+      if(!paused&&frame%60===0)alignMusic()
       return
     }
     if(mode==='panorama'){
@@ -517,6 +546,8 @@ async function start(){
        const s=Math.sin(yaw),c=Math.cos(yaw)
        const p=camera.position
        if(len>.04){
+          if(frameAspect){roll*=Math.exp(-dt*3);baseFov=lerp(baseFov,fly?57:59,1-Math.exp(-dt*1.8))
+             if(Math.abs(roll)<.00001&&baseFov>56.9){frameAspect=0;roll=0}}
           const factor=v*dt
           const dx=(x*c-s*z)*factor,dz=(z*c+s*x)*factor
           const h=physics.move(p,dx,y*factor,dz,fly)
@@ -534,7 +565,7 @@ async function start(){
           if(entryHeight){baseFov=lerp(baseFov,59,1-Math.exp(-dt*2.4));if(p.y<2.07)entryHeight=false}
        }
     }
-    camera.rotation.set(pitch,-yaw,0,'YXZ')
+    camera.rotation.set(pitch,-yaw,roll,'YXZ')
     fit()
  }
  function tick(dt,force=false){
@@ -577,21 +608,28 @@ async function start(){
    $('load').classList.add('ready')
    setTimeout(()=>$('load').hidden=true,440)
    if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setTimeout(()=>$('tips').classList.add('fade'),9700)
+   if(mode==='ride')tell('点击声音图标，聆听原创配乐《三江四时》',3800)
+   enableOffline($('cacheState'))
    window.dispatchEvent(new Event('campus-ready'))
  })
  // Deterministic QA interface, enabled only for local camera and navigation tests.
  if(params.get('qa')==='1'){
     window.tour={
       get:()=>({mode,id,clock,paused,tail,rideDirection,lineId,weather:baseWeather,
-        music:!music.paused,musicTime:music.currentTime,climate:{...weather.state},
+        music:!music.paused,musicTime:music.currentTime,listening,speed,climate:{...weather.state},
         p:camera.position.toArray(),q:camera.quaternion.toArray(),fov:camera.fov,
         ratio:camera.aspect,frame,perf:engine.stats(),time}),
       pose:spec=>{if(playerMode())setMode('fly');mode='fly';perspective(spec);modeUI();tick(0,true)},
-      cam:key=>{if(playerMode())setMode('fly');mode='fly';perspective(cameras.find(q=>q.id===key));modeUI();tick(0,true)},
+      cam:key=>{if(playerMode())setMode('fly');mode='fly';const p=cameras.find(q=>q.id===key);perspective(p);chooseWeather(p.weather||'day',true);modeUI();tick(0,true)},
       go:key=>{moveTo(places.find(p=>p.id===key),true);tick(0,true)},
       sky:key=>{chooseWeather(key,true);tick(0,true)},
       mode:name=>{setMode(name);tick(0,true)},line:key=>{setupLine(key);tick(0,true)},
       seek:t=>{paused=true;travelPose(t);time=t*(mode==='flight'?60:ride.seconds);tick(0,true);playUI()},
+      captureFrame:(t,quality=.945)=>{
+        paused=true;travelPose(t);time=t*(mode==='flight'?flight.seconds:ride.seconds)
+        tick(0,true)
+        return {frame:canvas.toDataURL('image/jpeg',quality),pose:[...camera.position,...camera.quaternion,camera.fov]}
+      },
       pause:r=>{running=!r},clean:hideUI,advance:dt=>tick(dt),quality:engine.quality,
       snapshot:(type='image/jpeg',quality=.93)=>{tick(0,true);return canvas.toDataURL(type,quality)},
       pano:async()=>{const c=await engine.panorama();return c.toDataURL('image/jpeg',.93)}

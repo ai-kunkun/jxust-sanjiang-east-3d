@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { trainCars,spacing,carCount } from './train.js'
 
 const up=new T.Vector3(0,1,0)
 const mod=x=>((x%1)+1)%1
@@ -39,7 +40,7 @@ export function makeTrack(cfg,physics){
   for(let i=1;i<=N;i++){
     const u=(i-.5)/N,p=rail.getPointAt(u)
     const grade=localTangent(u).y
-    const speed=Math.sqrt(Math.max(320,1650-16.25*p.y))*(1-.23*grade)*(1-.23*Math.abs(bankAt(u)))
+    const speed=Math.sqrt(Math.max(320,1650-16.25*p.y))*(1-.23*grade)*(1-.59*Math.abs(bankAt(u)))
     times.push(times[i-1]+1/speed)
   }
   const end=times[N];times.forEach((t,i)=>times[i]=t/end)
@@ -57,11 +58,11 @@ export function makeTrack(cfg,physics){
     return {p,tangent,right,normal,bank}
   }
   function position(t,direction=1,tail=false){
-    const u=mod(distanceAt(t)-(tail?direction*8/length:0))
+    const u=mod(distanceAt(t)-(tail?direction*spacing*(carCount-1)/length:0))
     const {p,tangent,normal,bank}=frame(u)
-    const look=rail.getPointAt(mod(u+direction*11/length)).sub(p).normalize()
+    const look=rail.getPointAt(mod(u+direction*14/length)).sub(p).normalize()
     const focus=tangent.multiplyScalar(direction).lerp(look,.74).normalize()
-    const position=p.addScaledVector(normal,1.58)
+    const position=p.addScaledVector(normal,tail?1.87:1.61)
     return {position,focus,up:normal,bank,u,speed:length*mod(distanceAt(t+.0001)-distanceAt(t))/(cfg.seconds*.0001)}
   }
   const plot=rail.getSpacedPoints(600).map(p=>[p.x,p.z])
@@ -101,12 +102,19 @@ export function addTrack(track,physics,scene,light=false){
     mesh.castShadow=mesh.receiveShadow=true
     group.add(mesh)
   }
-  const ties=new T.InstancedMesh(new T.BoxGeometry(1.72,.18,.177),coral,n)
+  const ties=new T.InstancedMesh(new T.BoxGeometry(1.68,.124,.146),coral,n)
+  const joints=new T.InstancedMesh(new T.BoxGeometry(.765,.113,.119),coral,n*2)
   const supports=[]
   frames.forEach(({p,tangent,right,normal},i)=>{
     const mat=new T.Matrix4().makeBasis(right,normal,tangent.clone().negate())
     mat.setPosition(p.clone().addScaledVector(normal,-.177))
     ties.setMatrixAt(i,mat)
+    for(let k=0;k<2;k++){
+       const s=k*2-1
+       const joint=mat.clone().multiply(new T.Matrix4().makeRotationZ(s*.45))
+       joint.setPosition(p.clone().addScaledVector(right,.339*s).addScaledVector(normal,-.307))
+       joints.setMatrixAt(i*2+k,joint)
+    }
     if(i%13)return
     const h=physics.height(p.x,p.z)
     if(h===null||h>.3||physics.maxHeight(p.x,p.z,1.72)>1.22)return
@@ -115,23 +123,19 @@ export function addTrack(track,physics,scene,light=false){
   })
   const piers=new T.InstancedMesh(new T.CylinderGeometry(.68,1,1,7),graphite,supports.length)
   supports.forEach((v,i)=>piers.setMatrixAt(i,v))
-  group.add(ties,piers)
-  const train=new T.Group()
-  for(let j=0;j<3;j++){
-    const car=new T.Mesh(new T.BoxGeometry(1.64,.62,2.55),coral)
-    car.position.set(0,.48,j*2.83-.42)
-    const back=new T.Mesh(new T.BoxGeometry(1.36,.89,.27),graphite)
-    back.position.set(0,1.05,j*2.83+.45)
-    const bumper=new T.Mesh(new T.BoxGeometry(1.71,.13,.14),steel)
-    bumper.position.set(0,.84,j*2.83-1.61)
-    train.add(car,back,bumper)
-  }
-  group.add(train);scene.add(group)
+  group.add(ties,piers,joints)
+  const train=trainCars(group,light)
+  scene.add(group)
+  const axis=new T.Matrix4()
   const update=(t,d=1)=>{
-    const frame=track.frame(track.distanceAt(t))
-    train.position.copy(frame.p)
-    train.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(frame.right,frame.normal,frame.tangent.negate()))
-    if(d===-1)train.rotateY(Math.PI)
+    const u=track.distanceAt(t)
+    for(let j=0;j<train.length;j++){
+      const f=track.frame(u-j*d*spacing/track.length)
+      const car=train[j]
+      car.position.copy(f.p)
+      car.quaternion.setFromRotationMatrix(axis.makeBasis(f.right,f.normal,f.tangent.negate()))
+      if(d===-1)car.rotateY(Math.PI)
+    }
   }
   return {group,update,dispose(){
     group.removeFromParent()

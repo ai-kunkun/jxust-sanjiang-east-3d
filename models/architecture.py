@@ -2,7 +2,8 @@
 from geometry import *
 from landscape import exclusion, campus
 from landmarks import library,arena
-from entrances import residence,apron,vestibule,axis_wings
+from entrances import residence,apron,vestibule
+from pavilion import court_school
 NAMES={1491861494:'思源阁',1491861501:'悯农堂',1491861521:'启航会议中心',
        1491861522:'执中楼',1491861530:'经世楼',1491861523:'国际交流中心',1491875289:'艺术中心'}
 CUSTOM=(1491861516,1491861518,1491861510,1491861525)
@@ -28,11 +29,16 @@ def eaves(p,h,wide=1.48,material='tile',rise=1.82):
 def facade(p,h,levels,kind='academic',tone='sand',hero=False,roof=True,lo=.055):
     dorm=kind=='residence'
     glass='pane' if dorm else 'glass'
-    main=h-3.68 if not dorm else h-.65
+    low_hip=hero and tone=='limestone'
+    main=h-.72 if low_hip else h-3.68 if not dorm else h-.65
     solid(glass,p,lo,h,lo>.1)
-    if roof:eaves(p,h,1.65 if not dorm else .88,rise=1.64 if not dorm else 1.15)
+    if low_hip:
+        eaves(p,h,1.26,'tileBlue',1.86)
+        sides('pale',p.buffer(1.27,join_style=2),h-.22,h-.089)
+        sides('ridge',p.buffer(-3.388,join_style=2),h+1.842,h+1.988)
+    elif roof:eaves(p,h,1.65 if not dorm else .88,rise=1.64 if not dorm else 1.15)
     else:solid('concrete',p.buffer(.43,join_style=2),h-.37,h+.14)
-    count=levels if dorm else max(1,levels-1)
+    count=levels if dorm or low_hip else max(1,levels-1)
     dh=(main-lo)/count
     for pp in pieces(p):
         for loop in rings(pp):
@@ -48,7 +54,7 @@ def facade(p,h,levels,kind='academic',tone='sand',hero=False,roof=True,lo=.055):
                 if L<3.15:
                     cover(tone,L/2,.024,lo,L,main-lo)
                     continue
-                num=max(1,round(L/(3.66 if dorm else 4.5)))
+                num=max(1,round(L/(3.66 if dorm else 3.39 if low_hip else 4.5)))
                 pitch=L/num
                 blank=dorm and L<15.
                 cover('recess',L/2,.024,lo,L,main-lo) if blank else None
@@ -79,7 +85,9 @@ def facade(p,h,levels,kind='academic',tone='sand',hero=False,roof=True,lo=.055):
                     if j==num:continue
                     col=pitch*(j+.5)
                     if not blank:cover('steel' if not dorm else 'dark',col,.082,lo,.096 if not dorm else .24,main-lo)
-                    if not dorm:
+                    if low_hip:
+                        cover('cream',col,.097,main,pitch+.01,h-main)
+                    elif not dorm:
                         cover('tile',j*pitch,.058,main,pitch*.26,h-main-.16)
                         cover('steel',col,.062,main,.095,h-main-.16)
                     elif j%6==0 and L>25:
@@ -94,7 +102,7 @@ def facade(p,h,levels,kind='academic',tone='sand',hero=False,roof=True,lo=.055):
                     if hero:
                         box('mortar',L/2,.25,lo,L,.89,.55)
                         box('cream',L/2,.37,main-1.18,L+.21,.77,.17)
-                        cover('steel',L/2,.093,main+1.99,L,.12)
+                        if not low_hip:cover('steel',L/2,.093,main+1.99,L,.12)
 def portal(x,z,t,w,height,name='',tone='cream',open_bottom=False):
     def pos(u,v):return x+u*cos(t)-v*sin(t),z+u*sin(t)+v*cos(t)
     def box(m,u,v,y,width,dep,h,base=False):block(m,*pos(u,v),y,width,dep,h,t,base)
@@ -120,35 +128,13 @@ def portal(x,z,t,w,height,name='',tone='cream',open_bottom=False):
 def school(ident,name,p):
     # Open east-west sightline through two wings and the glazed skywalks.
     a,b,c,d=p.bounds;W=c-a;D=d-b;cx=(c+a)*.5;cz=(b+d)*.5
-    hero=ident in (1491861516,1491861518)
-    h=25.35 if hero else 21.1
+    h=21.1
     depth=D*.282
     north=rect(a,b,c,b+depth)
     south=rect(a,d-depth,c,d)
     for i,g in enumerate((north,south)):
-        facade(g,h,6 if hero else 5,'academic','sand' if hero else 'cream',hero)
-        if hero:
-            # Raised stair cores, projecting central glazing and set-back roof planes.
-            zFace=b if i==0 else d
-            side=1 if i else -1
-            axis_wings(a,c,(b+depth*.5 if i==0 else d-depth*.5),depth,h)
-            block('sand',cx,zFace+side*.93,.1,11.3,2.25,h-3.6)
-            for m in range(4):
-                for n in range(3):
-                    panel('glass',cx+(n-1)*2.89,zFace+side*2.08,m*4.36+1.33,2.06,2.66,0 if side==1 else pi)
-            for j in [-1,1]:
-                offset=W*.27*j
-                zz0=b+depth*.5 if i==0 else d-depth*.5
-                roof=centerRect(cx+offset,zz0,W*.325,depth-.9)
-                block('pane',cx+offset,zz0,h-1.06,W*.325,depth-.9,3.59)
-                for j0 in range(-6,7):
-                    for sz in (-1,1):
-                        block('steel',cx+offset+j0*2.56,zz0+sz*(depth/2-.39),h+.32,.12,.17,2.27)
-                eaves(roof,h+2.52,2.31,rise=1.72)
-            for j in range(4):
-                block('sand',cx,zFace+side*1.02,4.43*(j+1),W,1.22,.39)
-                block('shade',cx,zFace+side*1.01,4.43*(j+1)-.11,W,1.18,.11)
-        remember(ident,name,g,h+(4.25 if hero else 1.64),code=f'w{ident}-{i}')
+        facade(g,h,5,'academic','cream')
+        remember(ident,name,g,h+1.64,code=f'w{ident}-{i}')
         for x in (a+6,c-6):
             zz=b+depth*.52 if i==0 else d-depth*.52
             wing=centerRect(x,zz,13.2,depth*.76)
@@ -167,7 +153,7 @@ def school(ident,name,p):
         for j in range(-7,8):
             block('dark',x+sign*4.61,cz+j*(D*.42/15),7,.17,.18,9.6)
         remember(ident,name,connector,16.37,'gallery',manual=True,code=f'w{ident}-link{sign}')
-        portal(x+sign*6,cz,rot,27.4 if hero else 23.6,16.5,name,open_bottom=True)
+        portal(x+sign*6,cz,rot,23.6,16.5,name,open_bottom=True)
         for j in [-1,1]:
             xx=x-sign*3
             block('mortar',xx,cz+j*10,.04,1.1,1.1,7)
@@ -207,6 +193,7 @@ def academic():
         name=NAMES.get(i,w.get('name','楼栋'))
         dorm=w['building']=='dormitory'
         section(('08 Housing/' if dorm else '06 Schools/')+name+f' · {i%10000}')
+        if i in (1491861516,1491861518):court_school(i,name,remember);continue
         if i in CUSTOM:school(i,name,p);continue
         if i==1491875289:art_center(i,name,p);continue
         if i==1491861506:
@@ -221,8 +208,10 @@ def academic():
         floors=6 if dorm else 3 if (w.get('height')=='10' or i in [1491861494,1491861501,1491861514]) else 4 if main or lab else 5
         h=21.9 if dorm else 18.05 if main else 15.4 if lab else 14.6 if floors==3 else 21.4
         kind='residence' if dorm else 'lab' if lab else 'academic'
-        facade(p,h,floors,kind,'cream' if dorm or lab else 'sand',main,not lab)
-        remember(i,name,p,h+(0 if lab else 1.64),kind)
+        low_hip=i in (1491861515,1491861520)
+        if low_hip:h=15.64
+        facade(p,h,floors,kind,'limestone' if low_hip else 'cream' if dorm or lab else 'sand',main,not lab)
+        remember(i,name,p,h+(0 if lab else 1.99 if low_hip else 1.64),kind)
         x,z=p.centroid.coords[0]
         if dorm:
             residence(name,p)
@@ -279,12 +268,3 @@ def academic():
                 for j in (-1,1):block('contextWin',x,z+j*8.51,k,35.5,.2,1.61)
             for j in range(-2,3):block('cream',x+j*7.4,z,0,1.7,17.85,h+.2)
             obstacle(x,z,38,18,h+1)
-    for i in range(130):
-        angle=i*2.39996;r=rng.uniform(915,1540)
-        x,z=r*cos(angle),r*sin(angle)
-        if z< -520 or (abs(x)<420 and z>0):continue
-        h=rng.uniform(14,76);w=rng.uniform(24,81);d=rng.uniform(25,48)
-        block('context',x,z,0,w,d,h)
-        block('concrete',x,z,h,w+.55,d+.55,1.8)
-        for k in range(4,int(h)-1,4):
-            block('contextWin',x,z,k,w+.1,d+.1,1.9)

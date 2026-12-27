@@ -1,5 +1,6 @@
 """Lakeshores, transport network, landscape planting and playfields."""
 from geometry import *
+
 lake=poly(1491875290)
 campus=poly(637743987)
 site['boundary']=rings(campus)[0]
@@ -20,7 +21,7 @@ bridges=[
  ('西岸拱桥',-94.3,115.2,.036,26,4.6,3.42),
  ('文山步桥',-140.85,141.4,pi/2,18,4,1.24),
  ('文山西步桥',-233.4,166.6,0,17,4,.66),
- ('东岸步桥',91.2,106.2,-.57,23,4.2,1.85),
+ ('东岸步桥',91.2,106.2,-.57,23,4.2,.23),
  ('文化长廊桥',-5.3,151.4,pi/2,26,40,.16),
  ('梅园桥',12.8,-522.8,-.76,19,3.5,.94),
  ('湖心栈道',-264.47,245.84,1.29,39.2,3.6,.1)]
@@ -71,7 +72,7 @@ def bridge(name,x,z,a,span,w,rise):
 
 def landscape():
     section('01 Land/地形与水岸')
-    ground=rect(-2900,-2700,2900,2700)
+    ground=rect(-4800,-4800,4800,4800)
     lid('green',ground.difference(lake.buffer(.3)),0)
     lid('grass',campus.difference(lake.buffer(.30)),.008)
     lid('earth',lake.buffer(.32).difference(lake),.015)
@@ -121,7 +122,7 @@ def landscape():
         ('lab-avenue',[[-165,291],[-161,333]],5),
         ('commons',[[-286,-11],[-360,-47],[-404,-115]],6),
         ('fitness',[[340,101],[346,124]],4),
-        ('plaza',[[-86,226],[83,228]],16)]:
+        ('plaza',[[-86,228.7],[83,228.7]],9.6)]:
         routes.append((i,'residential' if w>=7 and i!='south-axis' else 'footway',p,w))
     roads,walks=[],[]
     for i,kind,path,w in routes:
@@ -168,7 +169,7 @@ def landscape():
     section('01 Land/冶金大道与主广场')
     south=rect(-47.5,310,47.5,450)
     avenue=rect(-26,235,21,299)
-    square=Point(-4,227).buffer(34,quad_segs=24).union(rect(-83,216,84,238))
+    square=Point(-4.77,227.17).buffer(33.2,quad_segs=24).union(rect(-83,223.9,84,233.5))
     hall=rect(-24,77,14,220)
     plazas=unary_union([south,avenue,square,hall]).difference(missing)
     lid('paving',plazas,.092)
@@ -185,11 +186,6 @@ def landscape():
         for z in [106,181]:block('stripe',x,z,.126,1.08,55,0)
     for z in [82,94,111,125,134,169,182,195]:
         block('mortar',-5,z,.132,38,.52,0)
-    for r,w in [(32,.62),(27,.25),(23,.83),(19,.25),(16,.82),(14,.2)]:
-        annulus('shade',-4,227,.124,r,r-w,90)
-    for k in range(16):
-        t=k*pi/8
-        bar('mortar',(-4+16*cos(t),227+16*sin(t)),(-4+31*cos(t),227+31*sin(t)),.126,.2,0)
     for x in [-13.5,13.5]:
         for z in [331.5,370.5]:
             block('lawn',x,z,.106,25,36,.086)
@@ -205,7 +201,7 @@ def landscape():
         for z in [92,112,175,192,253,281]:
             block('lawn',x,z,.009,16,11,0)
     # Pool insert on the library approach, stairs on both sides.
-    for x,z in [(-4,227),(68,-364),(10,-150)]:
+    for x,z in [(68,-364),(10,-150)]:
         annulus('granite',x,z,.134,9.5,8.9)
     for i in (1491818549,1491818551,1491818557,1491818559,1491818569,1491818568,1491818561):
         path=ways[i]['p'];w=roadWidth(i,ways[i])
@@ -334,8 +330,19 @@ def furniture():
         segment('steel',(x,z,6.7),(lx,lz,7.07),.057,4)
         block('silver',lx,lz,7,.91,.37,.13,a)
         block('lamp',lx,lz,6.9,.73,.32,.1,a,True)
+    section('09 Park/东湖 · 傍水灯柱')
+    for u,v,y,h,w in [(94.33,106.52,.284,8.91,.61),(74.3,105.5,.108,4.52,.298),
+                      (87.8,95.4,.108,4.04,.274),(98.55,88.86,.122,4.48,.27),
+                      (108.17,92.46,.122,4.55,.28),(31.29,97.3,.122,4.68,.266)]:
+        post('rail',u,v,y,.195,.49,10,.151)
+        post('dark',u,v,y+.466,.105,h-.43-w*1.63,9,.078)
+        post('rail',u,v,y+h-w*1.796,w*.348,w*.367,10,w*.608)
+        post('lamp',u,v,y+h-w*1.446,w*.648,w*1.406,16,w)
+        post('dark',u,v,y+h-w*.043,w*1.02,.085,16,w*.91)
+        site.setdefault('lanterns',[]).append([u,v,y+h-w*.734])
+        obstacle(u,v,.34,.34,h+y)
     section('09 Park/座椅与花坛')
-    for x,z,ang in [(x,z,pi/2) for x in (-29,21) for z in (92,110,180,198,263,290)]+[(x,z,0) for z in (311,391) for x in (-32,32)]+[(74*cos(a),74*sin(a),a+pi/2) for a in [i*tau/22 for i in range(22)] if min(abs(cos(a)),abs(sin(a)))>.32]:
+    for x,z,ang in [(x,z,pi/2) for x in (-29,21) for z in (92,110,180,198,263,290)]+[(x,z,0) for z in (311,391) for x in (-32,32)]+[(78.51*cos(a),78.51*sin(a),a+pi/2) for a in [i*tau/22 for i in range(22)] if min(abs(cos(a)),abs(sin(a)))>.32]:
         for d in [-.24,-.08,.08,.24]:
             block('wood',x-sin(ang)*d,z+cos(ang)*d,.48,2.4,.134,.084,ang)
         for k in (-.91,.91):block('rail',x+k*cos(ang),z+k*sin(ang),.057,.135,.57,.43,ang)
@@ -361,7 +368,9 @@ def plant():
     other=unary_union(exclusion).buffer(.71,quad_segs=2)
     sh.prepare(other);sh.prepare(campus)
     table=defaultdict(list)
+    from groves import reserved
     def add(x,z,h,kind=0,force=False):
+        if reserved(x,z):return
         if not force and (not sh.contains_xy(campus,x,z) or sh.contains_xy(other,x,z)):return
         if -84<x<-27 and 60<z<139 and h>4.6:return
         if 101<x<123 and -119<z<-81:return
@@ -371,6 +380,7 @@ def plant():
         if -145<x<-77 and 119<z<173:return
         if 191<x<265 and 379<z<452:return
         if 277<x<330 and 201<z<223:return
+        if 372<x<437 and 54<z<65:return
         if 52<x<86 and -663<z<-593:return
         if -267<x<-228 and 314<z<381:return
         if -264<x<-173 and 316<z<350:return
@@ -388,6 +398,7 @@ def plant():
             add(sign*32,z,5.8+r.random()*1.71,2,True)
             add(sign*43.2,z,5.2+r.random()*1.5,0,True)
         for z in range(97,296,11):
+            if sign>0 and z in (97,108):continue
             if not (128<z<163 or 198<z<253):
                 add(sign*29-3,z,r.uniform(7.2,9),2,True)
                 add(sign*42-3,z,r.uniform(5.4,8.5),0,True)
@@ -418,11 +429,17 @@ def plant():
         if abs(x)>27 and abs(z)>14:add(x,z,r.uniform(5.5,8.25),0)
     site['trees']=[p for p in site['trees'] if not any(math.hypot(p[0]-u,p[1]-v)<1.9 for u,v,_ in site['lights'])]
 
+    # Keep the low bank facing the SE pond open, as in PHOTO-03.
+    # Apply pruning at the end to avoid changing the seed sequence elsewhere.
+    site['trees']=[p for p in site['trees'] if not (68<p[0]<118 and 66<p[1]<130)]
+    for p in site['trees']:
+        if 38<p[0]<69 and 62<p[1]<137:
+            p[2]=round(p[2]*.64,2)
 
 def ranges():
     """Context ridgelines. They are atmospheric scenery, not a DEM."""
     section('10 Context/赣南丘陵 · 示意')
-    for k,(rad,h,m) in enumerate([(1670,34,'hill'),(2030,53,'skyHill'),(2460,73,'skyHill')]):
+    for k,(rad,h,m) in enumerate([(2070,35,'hill'),(2360,57,'skyHill'),(2720,76,'skyHill')]):
         def position(i,j):
             t=(i%384)*tau/384
             a=t+k*1.5

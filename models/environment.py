@@ -25,7 +25,7 @@ def daylight():
     glow=np.clip(n*3-.9,.15,1)*.77
     for j,(zen,hz) in enumerate([(.025,.61),(.29,.82),(.81,.99)]):
         val=zen+(hz-zen)*np.exp(-e.clip(0)*4.6)
-        sky[:,:,j]=np.where(e>0,(1-density)*val+density*(1+glow),.37)
+        sky[:,:,j]=np.where(e>0,(1-density)*val+density*(1+glow),hz*(.98+e*.36))
     sky[:,:,3]=1
     return np.flipud(sky)
 def bake():
@@ -58,8 +58,5 @@ def bake():
     b2=a.filter(ImageFilter.GaussianBlur(6.4))
     img=Image.merge('RGB',(Image.blend(b1,b2,.47),shadow.filter(ImageFilter.GaussianBlur(1.42)),lamps.filter(ImageFilter.GaussianBlur(5.3))))
     img.save(ROOT/'assets/ground.webp',quality=83,method=5)
-    # Pack different noise frequencies into RGB, for use in WebGL materials.
-    noise=cloud_noise()
-    gen=np.random.default_rng(239)
-    atlas=np.stack((noise,gen.random((512,512)),np.roll(noise.T,38,0)),axis=-1)
-    Image.fromarray(np.uint8(255*atlas)).save(ROOT/'assets/noise.png',optimize=True)
+    # The browser derives the transposed channel and high frequency noise locally.
+    Image.fromarray(np.uint8(255*cloud_noise())).resize((256,256),Image.Resampling.BICUBIC).save(ROOT/'assets/noise.png',optimize=True)
