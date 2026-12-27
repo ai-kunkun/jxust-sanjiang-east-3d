@@ -1,0 +1,61 @@
+# 江理漫游 · 江西理工大学三江校区东园
+
+**[走进南阳门](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/)　[四季过山车](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/coaster/)　[一分钟航拍](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#flight)　[黄昏的图书馆](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/?weather=dusk#lake)**
+
+在赣州，从客家大道边的校名石出发，走过冶金广场和中华冶金文化长廊，去图书馆旁看水面倒影。再往北是大学生公园、梅园和北华门。打开地图可以去两侧的学院楼、宿舍、食堂、体育馆、标准田径场和赣南实验室。
+
+非官方外景重建。用公开资料和人工标定估算建筑轮廓、相对高度与视点。没有室内全景、现场测绘或校方竣工数据。细部和季节景象含艺术处理，不能用作实地导航。详见[资料、尺度与估算](SOURCES.md)。
+
+## 怎么玩
+
+| 功能 | 电脑 | 触屏 |
+| --- | --- | --- |
+| 步行 | WASD 或方向键，按住 Shift 加速 | 左侧摇杆 |
+| 环视与缩放 | 拖动画面，滚轮缩放 | 单指拖动，双指缩放 |
+| 自由飞行 | F 切换，E 上升，Q 下降 | 点击飞行，按住升降按钮 |
+| 校园地图 | 按 M，搜索地标或点图传送 | 点小地图或当前地标 |
+| 全景 | V 切换，双击暂停旋转，K 导出 2∶1 全景图 | 点全景，用指南中的保存截图 |
+| 自动航拍 | T 开始，空格暂停，Esc 接管 | 点航拍，用进度条和播放控件 |
+| 四季过山车 | R 上车，W / S 换向，C 切到车尾 | 点四季过山车，用底部面板控制 |
+| 清屏与截图 | H 隐藏界面，K 保存画面 | 点击右上角问号使用相应操作 |
+
+从地图可以切换两条虚构轨道，或选择地标跳到最近的轨道位置。主环线约 5.61 km，120 秒。学术水岸线约 2.20 km，55 秒。乘车时随行程切换花开、夏雨、秋色与冬雪。右上角扬声器开启为本项目生成的配乐《三江四时》。步行和自由飞行时可以自行切换晴昼、黄昏、夜晚、落雪、夏雨。
+
+## 本地运行
+
+建议使用 Node.js 22 和支持 WebGL 2 的浏览器。源码包括预生成的模型和所有运行时资源，无需地图密钥、外部 CDN 或 Blender 即可启动。
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+打开 [本地校园](http://127.0.0.1:4180/) 或 [本地过山车](http://127.0.0.1:4180/coaster/)。开发服务器也支持 GitHub Pages 项目子路径。修改源码或模型后，重新执行 `npm run build` 并刷新。
+
+- `npm run offline` 将模型、纹理、音乐、程序和许可证内嵌为 `offline/east.html`、`offline/coaster.html`。各自可独立双击打开，使用系统浏览器，无需本地服务器。
+- `npm test` 检查模型完整性、地标落点、碰撞、桥梁、台阶、线路净空和季节曲线。
+- `npm run build` 生成可部署的 `dist/`。发布时保留相对路径及 `.nojekyll`。本仓库使用 `main` 保存源文件，`gh-pages` 根目录保存生成的网站。
+
+## 3D 工程
+
+使用 Blender 4.5 打开 [Sanjiang-East.blend](models/Sanjiang-East.blend)。按区域和用途组织集合，可编辑网格、材质、光照、关联植被和校准相机。米制坐标的原点位于图书馆中心。Web 端使用 [east.glb](models/east.glb) 的压缩副本，由 Three.js 批量实例化树木与灌木，并绘制季节、湖面反射和轨道。
+
+需要重建时，使用 CPython 3.11 的独立虚拟环境。请先另存手工编辑的版本，生成过程会覆盖同名输出。
+
+```sh
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r models/requirements.txt
+python models/build.py --renders entrance axis water --width 1280 --samples 16
+npm run build
+npm test
+```
+
+- `python models/build.py` 重建场景、GLB、网页资源、阴影贴图和碰撞数据。请在单独的 Python 进程中运行。
+- `python models/build.py --reopen --renders all` 打开保存好的工程，用 Cycles 渲染全部对照机位。
+- `data/cameras.json`、`data/places.json` 和 `data/routes.json` 分别保存对照相机、预设地标和运镜路径。15 个宿舍入口由建模脚本写入 `data/world.json`。
+
+## 开源与署名
+
+项目代码采用 [MIT](LICENSE)。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，地理数据及其衍生数据库使用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。字形、媒体与第三方依赖详见 [SOURCES.md](SOURCES.md)。欢迎基于公开依据提交纠错。请标明拍摄日期、地点、观察方向与可分享范围。

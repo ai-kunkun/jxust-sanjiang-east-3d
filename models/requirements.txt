@@ -1,0 +1,5 @@
+bpy==4.5.18
+numpy==1.26.4
+shapely==2.2.0
+fonttools==4.69.1
+pillow==13.0.0

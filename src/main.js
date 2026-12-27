@@ -1,0 +1,603 @@
+import * as T from 'three'
+import site from '../data/world.json'
+import mainPlaces from '../data/places.json'
+import routes from '../data/routes.json'
+import cameras from '../data/cameras.json'
+import { icons,icon,setIcon } from './icons.js'
+import { worldPhysics } from './navigation.js'
+import { makeRenderer } from './renderer.js'
+import { makeFlight,makeTrack,addTrack,clamp,smooth } from './routes.js'
+import { presets,seasons,seasonal,cinematic } from './climate.js'
+import { setupMap } from './map.js'
+
+const places=[...mainPlaces,...site.markers.sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true}))]
+const $=s=>document.getElementById(s)
+const all=s=>[...document.querySelectorAll(s)]
+const canvas=$('world')
+const params=new URLSearchParams(location.search)
+const lerp=T.MathUtils.lerp
+const pi=Math.PI
+const progress=(p,text)=>{$('status').textContent=text;$('progress').style.width=p+'%'}
+let toast
+function tell(msg,time=2250){
+ clearTimeout(toast)
+ $('notification').textContent=msg
+ $('notification').classList.add('live')
+ toast=setTimeout(()=>$('notification').classList.remove('live'),time)
+}
+function fail(error){
+ console.error(error)
+ $('load').hidden=false
+ $('load').classList.remove('ready')
+ progress(100,'未能进入校园 · '+error.message)
+ $('retry').hidden=false
+}
+const asTime=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(Math.floor(n%60)).padStart(2,'0')
+function save(blob,name){
+ if(!blob){tell('浏览器暂时无法保存图片');return}
+ const url=URL.createObjectURL(blob),a=document.createElement('a')
+ a.href=url;a.download=name;document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),20000)
+}
+const modeNames={walk:'步行',fly:'自由飞行',flight:'自动航拍',ride:'四季过山车',panorama:'360° 全景'}
+const weatherIcons={day:'sun',dusk:'dusk',night:'moon',snow:'snow',rain:'rain'}
+const unitY=new T.Vector3(0,1,0)
+
+async function start(){
+ icons()
+ progress(12,'正在校对地标和路线')
+ const physics=worldPhysics(site)
+ const engine=await makeRenderer(site,progress)
+ const {scene,camera,weather}=engine
+ const keys=new Set(),fingers=new Map()
+ const joy={x:0,z:0}
+ let mode='walk',previous='walk',baseFov=50,yaw=0,pitch=0,baseWeather='day'
+ let lookX=0,lookY=0,bob=0,distance=0,time=0,frame=0,paused=false,rideDirection=1,tail=false,speed=1
+ let id='gate',lineId='main',rig=null,ride=null,clock=0,clip=null,panoSpin=true,entryHeight=false
+ let busy=false,first=true,map,lastSpot=-1,autoFrame=null,uiMuted=false,lastInput=0
+ const tracks=new Map(),flight=makeFlight(routes.flight)
+ const angles=new T.Euler(0,0,0,'YXZ')
+ const music=new Audio()
+ music.loop=true;music.volume=.48;music.preload='none'
+ const playerMode=()=>mode==='ride'||mode==='flight'
+ const dialog=()=>document.querySelector('dialog[open]')
+ function clear(){
+   keys.clear();fingers.clear();joy.x=joy.z=0
+   $('joy').firstElementChild.style.transform=''
+   bob=0
+ }
+ function audioUI(){
+    setIcon($('sound').firstElementChild,music.paused?'mute':'sound')
+    const text=music.paused?'开启音乐':'关闭音乐'
+    $('sound').title=text;$('sound').setAttribute('aria-label',text)
+ }
+ music.addEventListener('playing',audioUI)
+ music.addEventListener('pause',audioUI)
+ function sound(){
+   if(!music.paused){music.pause();tell('音乐已暂停');return}
+   if(!music.src)music.src=window.CAMPUS.urls['four-seasons.mp3']
+   if(mode==='ride'&&music.readyState===0)music.addEventListener('loadedmetadata',()=>{music.currentTime=clock*120},{once:true})
+   music.play().then(()=>tell('正在播放《三江四时》')).catch(()=>tell('音乐载入失败，仍可继续漫游'))
+ }
+ function fit(){
+   const f=2*Math.atan(Math.tan(T.MathUtils.degToRad(baseFov)/2)*clamp(1.75/camera.aspect,.78,1.98))
+   const next=clamp(T.MathUtils.radToDeg(f),22,99)
+   if(Math.abs(camera.fov-next)>.01){camera.fov=next;camera.updateProjectionMatrix()}
+ }
+ function perspective(p){
+    camera.position.fromArray(p.p)
+    const v=new T.Vector3().fromArray(p.target).sub(camera.position).normalize()
+    yaw=Math.atan2(v.x,-v.z);pitch=Math.asin(v.y);baseFov=p.fov
+    camera.up.copy(unitY);camera.rotation.set(pitch,-yaw,0,'YXZ')
+    fit()
+ }
+ function freeLook(){
+   camera.up.copy(unitY)
+   angles.setFromQuaternion(camera.quaternion,'YXZ')
+   pitch=clamp(angles.x,-1.49,1.49);yaw=-angles.y
+   camera.rotation.set(pitch,-yaw,0,'YXZ')
+ }
+ function closeWeather(){
+   $('skyPanel').hidden=true
+   $('weather').setAttribute('aria-expanded','false')
+ }
+ let weatherKey
+ function weatherUI(key){
+   if(weatherKey===key)return
+   weatherKey=key
+   setIcon($('weather').firstElementChild,weatherIcons[key])
+   $('weather').querySelector('span').textContent=presets[key].name
+   for (const b of all('[data-sky]'))b.setAttribute('aria-pressed',b.dataset.sky===key?'true':'false')
+ }
+ function chooseWeather(key,instant=false){
+   if(!Object.hasOwn(presets,key))return
+   baseWeather=key;weather.set(key);weatherUI(key);closeWeather()
+   if(instant)weather.update(0,time,camera,true)
+ }
+ for(const key in presets){
+   const b=document.createElement('button');b.dataset.sky=key
+   b.innerHTML=icon(weatherIcons[key])+presets[key].name+(key==='snow'?'<b>模拟</b>':'')+icon('check')
+   b.onclick=()=>chooseWeather(key);$('skyPanel').append(b)
+ }
+ const getRide=key=>{
+    if(!tracks.has(key))tracks.set(key,makeTrack(routes[key],physics))
+    return tracks.get(key)
+ }
+ function setupLine(key){
+    const changed=key!==lineId
+    lineId=key;ride=getRide(lineId)
+    if(changed&&rig){rig.dispose();rig=null}
+    if(!rig)rig=addTrack(ride,physics,scene,engine.compact)
+    rig.group.visible=true;rig.update(clock,rideDirection)
+    map.setLine(ride.plot,true,key)
+ }
+ function nameSpot(p){
+    id=p.id;lastSpot=places.indexOf(p)
+    $('placeName').textContent=p.name
+    $('placeLabel').textContent='当前地标'
+    $('place').title=p.description+' · 打开地图'
+ }
+ function setUrl(target){
+    if(window.CAMPUS.offline)return
+    try{
+      const url=new URL(location.href)
+      url.hash=target
+      history.replaceState(null,'',url)
+    }catch{}
+ }
+ function playUI(){
+    const button=$('pause')
+    setIcon(button.firstElementChild,paused?'play':'pause')
+    button.setAttribute('aria-label',paused?'继续':'暂停')
+    $('reverse').querySelector('span').textContent=rideDirection===1?'倒车':'前进'
+    $('view').querySelector('span').textContent=tail?'车头':'车尾'
+    $('speed').textContent=speed+'×'
+ }
+ function modeUI(){
+    document.body.dataset.mode=mode
+    for(const b of all('#dock button'))b.setAttribute('aria-pressed',b.dataset.mode===mode?'true':'false')
+    $('panoExit').hidden=mode!=='panorama'
+    $('player').hidden=!playerMode()
+    $('weather').disabled=playerMode()
+    if(playerMode())playUI()
+    if(mode!=='walk'||time>7)$('tips').classList.add('fade')
+    closeWeather()
+ }
+ function nearest(){
+   let min=Infinity,current=null
+   for(const p of places){
+     if(p.kind==='air')continue
+     const d=(p.at[0]-camera.position.x)**2+(p.at[1]-camera.position.z)**2
+     if(d<min){min=d;current=p}
+   }
+   return current
+ }
+ function travelPose(t){
+    clock=clamp(t)
+    const obj=mode==='ride'?ride:flight
+    const pose=obj.position(clock,rideDirection,tail)
+    camera.position.copy(pose.position)
+    camera.up.copy(pose.up)
+    camera.lookAt(pose.position.clone().add(pose.focus))
+    camera.rotateY(-lookX);camera.rotateX(lookY)
+    if(mode==='ride'){
+       rig.update(clock,rideDirection)
+       weather.set(seasonal(clock))
+       baseFov=69+clamp((pose.speed-30)/35)*7
+    }else{
+       weather.set(cinematic(clock))
+       baseFov=pose.fov
+    }
+    fit()
+    $('seek').value=String(Math.round(clock*10000))
+    $('clock').textContent=asTime(clock*obj.seconds)+' / '+asTime(obj.seconds)
+    if(mode==='ride'){
+      const now=seasons[Math.min(3,Math.floor(clock*4))]
+      $('playName').textContent=obj.name+' · '+now
+      $('placeLabel').textContent=(obj.length*pose.u/1000).toFixed(2)+' km'
+      weatherUI(clock<.265?'day':clock<.455?'rain':clock<.51?'day':clock<.755?'dusk':'snow')
+    }else{
+      $('playName').textContent='东园航拍 · '+(clock<.55?'白昼':clock<.84?'日落':'夜色')
+      $('placeLabel').textContent='正在飞越'
+      weatherUI(clock<.55?'day':clock<.84?'dusk':'night')
+    }
+    $('placeName').textContent=nearest().name
+ }
+ function setMode(next,position=false){
+    clear()
+    if(mode===next&&mode==='panorama'){setMode(previous);return}
+    const old=mode
+    if(playerMode()){
+       freeLook()
+       if(rig)rig.group.visible=false
+       chooseWeather(baseWeather)
+       nameSpot(nearest())
+       map.setLine(null,false,lineId)
+       if(!position)setUrl('free')
+    }
+    if(next==='panorama'){
+       previous=mode==='walk'?'walk':'fly';panoSpin=true
+    }
+    mode=next
+    if(mode==='walk'&&!position&&old!=='walk'&&old!=='panorama'){
+       const p=camera.position
+       p.fromArray(physics.safe(p.x,p.z));entryHeight=false
+       if(Math.abs(pitch)>.41)pitch=.05
+       baseFov=59
+    }
+    if(mode==='fly'&&!position&&old==='walk')baseFov=57
+    if(playerMode()){
+       clock=0;paused=false;rideDirection=1;tail=false;lookX=lookY=0;speed=1
+       if(mode==='ride'){
+         setupLine(lineId)
+         if(!music.paused)music.currentTime=0
+       }else map.setLine(flight.plot,false,lineId)
+       setUrl(mode)
+       travelPose(0)
+       weather.update(0,time,camera,true)
+    }
+    modeUI()
+    fit()
+ }
+ function moveTo(spot,fromHash=false){
+    if(!spot)return
+    if(mode==='ride'&&!fromHash){
+       jumpOnRide(...spot.at)
+       return
+    }
+    setMode(spot.kind==='air'?'fly':'walk',true)
+    perspective(spot)
+    if(mode==='walk'&&spot.id!=='gate')camera.position.fromArray(physics.safe(camera.position.x,camera.position.z))
+    entryHeight=spot.id==='gate'
+    nameSpot(spot)
+    if(!fromHash)setUrl(spot.id)
+    weather.update(0,time,camera,true)
+    frame=0;distance=0
+ }
+ function jumpOnRide(x,z){
+    lookX=lookY=0;travelPose(ride.nearest(x,z));weather.update(0,time,camera,true)
+    tell('已定位到轨道的最近点')
+ }
+ function mapAction(type,value){
+    if(type==='line'){
+       setupLine(value);travelPose(0);weather.update(0,time,camera,true)
+       return
+    }
+    if(type==='spot'){moveTo(value);return}
+    const [x,z]=value
+    if(mode==='ride'){jumpOnRide(x,z);return}
+    setMode('walk',true)
+    const target=physics.safe(x,z);camera.position.fromArray(target)
+    yaw=Math.atan2(-target[0],target[2]);pitch=.085
+    baseFov=59;entryHeight=false
+    nameSpot(nearest());setUrl('free')
+    if(Math.hypot(x-target[0],z-target[2])>.5)tell('已落在附近可通行的位置')
+    frame=0;distance=0
+ }
+ map=setupMap(site,places,mapAction)
+ function openMap(){
+   clear();closeWeather()
+   const p=camera.position
+   const facing=camera.getWorldDirection(new T.Vector3())
+   map.preview(p.x,p.z,Math.atan2(facing.x,-facing.z),p.y);map.open(playerMode()?nearest().id:id)
+ }
+ function setFromHash(){
+    let h
+    try{h=decodeURIComponent(location.hash.slice(1))}catch{h='gate'}
+    if(h==='ride'||(!h&&window.CAMPUS.ride))setMode('ride')
+    else if(h==='flight')setMode('flight')
+    else moveTo(places.find(p=>p.id===h)||places[0],true)
+ }
+ function controls(e){
+    if(dialog()||e.altKey||e.ctrlKey||e.metaKey)return
+    if(e.target.tagName==='INPUT'&&e.code!=='Escape')return
+    if(e.code==='Space'&&e.target.tagName==='BUTTON'&&!playerMode())return
+    if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
+    keys.add(e.code)
+    if(e.repeat)return
+    if(mode==='panorama'&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown'].includes(e.code)){
+       setMode(previous);keys.add(e.code)
+    }
+    if(e.code==='Escape'){
+      if(uiMuted)hideUI(false)
+      else if(!$('skyPanel').hidden)closeWeather()
+      else if(playerMode())setMode('fly')
+      else if(mode==='panorama')setMode(previous)
+      return
+    }
+    if(e.code==='KeyM')openMap()
+    if(e.code==='KeyH')hideUI(!uiMuted)
+    if(e.code==='KeyF')setMode(mode==='fly'?'walk':'fly')
+    if(e.code==='KeyV')setMode('panorama')
+    if(e.code==='KeyK')capture()
+    if(e.code==='KeyT')setMode('flight')
+    if(e.code==='KeyR')mode==='ride'?$('restart').click():setMode('ride')
+    if(e.key==='?')showHelp()
+    if(playerMode()){
+      if(e.code==='Space'||e.code==='KeyP'){$('pause').click();e.preventDefault()}
+      if(e.code==='KeyC'&&mode==='ride')$('view').click()
+      if(mode==='ride'&&['KeyW','KeyS','ArrowUp','ArrowDown'].includes(e.code)){
+         rideDirection=['KeyS','ArrowDown'].includes(e.code)?-1:1
+         paused=false;playUI()
+      }
+    }
+ }
+ window.addEventListener('keydown',controls)
+ window.addEventListener('keyup',e=>keys.delete(e.code))
+ window.addEventListener('blur',clear)
+ document.addEventListener('visibilitychange',clear)
+ window.addEventListener('hashchange',setFromHash)
+ window.addEventListener('pointerdown',e=>{if(!e.target.closest('#skyPanel,#weather'))closeWeather()})
+ for(const d of all('dialog')){
+    d.querySelector('[data-close]').onclick=()=>d.close()
+    d.addEventListener('close',()=>{clear();canvas.focus()})
+    d.addEventListener('click',e=>{if(e.target===d)d.close()})
+ }
+ const rotate=(dx,dy)=>{
+    const factor=pi*camera.fov/(180*innerHeight)
+    if(playerMode()){
+       lookX=clamp(lookX-dx*factor,-pi,pi)
+       lookY=clamp(lookY+dy*factor,-1.25,1.25)
+    }else{
+       yaw-=dx*factor;pitch=clamp(pitch+dy*factor,-1.51,1.51)
+       if(mode==='panorama')panoSpin=false
+    }
+    lastInput=time
+ }
+ const gap=()=>{
+   const [a,b]=[...fingers.values()]
+   return Math.hypot(a.x-b.x,a.y-b.y)
+ }
+ canvas.addEventListener('pointerdown',e=>{
+   if(e.button>0)return
+   canvas.focus();canvas.setPointerCapture(e.pointerId)
+   fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+   $('tips').classList.add('fade')
+ })
+ canvas.addEventListener('pointermove',e=>{
+   const f=fingers.get(e.pointerId)
+   if(!f)return
+   const before=fingers.size===2?gap():0
+   const dx=e.clientX-f.x,dy=e.clientY-f.y
+   f.x=e.clientX;f.y=e.clientY
+   if(before&&fingers.size===2){baseFov=clamp(baseFov*before/Math.max(1,gap()),22,88);fit()}
+   else if(fingers.size===1)rotate(dx,dy)
+ })
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>fingers.delete(e.pointerId))
+ canvas.addEventListener('wheel',e=>{
+   e.preventDefault()
+   if(playerMode())return
+   baseFov=clamp(baseFov+clamp(e.deltaY*.049,-6,6),22,88);fit()
+ },{passive:false})
+ canvas.ondblclick=()=>{
+   if(uiMuted){hideUI(false);return}
+   if(playerMode())lookX=lookY=0
+   if(mode==='panorama')panoSpin=!panoSpin
+ }
+ const stick=$('joy')
+ let stickId=null
+ const stickMove=e=>{
+    if(e.pointerId!==stickId)return
+    const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dz=e.clientY-r.top-r.height/2
+    const length=Math.max(Math.hypot(dx,dz),r.width*.38)
+    joy.x=dx/length;joy.z=dz/length
+    stick.firstElementChild.style.transform='translate('+joy.x*32+'px,'+joy.z*32+'px)'
+ }
+ stick.onpointerdown=e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e)}
+ stick.onpointermove=stickMove
+ stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=()=>{stickId=null;joy.x=joy.z=0;stick.firstElementChild.style.transform=''}
+ for(const b of all('[data-key]')){
+   b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)}
+   b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key)
+ }
+
+
+ function hideUI(on){
+   uiMuted=on;document.body.classList.toggle('clean',on)
+   $('show').hidden=!on
+   clear()
+ }
+ function showHelp(){clear();closeWeather();$('manual').showModal()}
+ async function fullScreen(){
+   if(document.fullscreenElement){await document.exitFullscreen();return}
+   try{
+      if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()
+      else if(document.documentElement.webkitRequestFullscreen)document.documentElement.webkitRequestFullscreen()
+      else hideUI(true)
+   }catch{tell('当前浏览器不支持全屏，可使用隐藏界面')}
+ }
+ async function capture(){
+   if(busy)return
+   try{
+     busy=true
+     let screen=canvas,format='png'
+     if(mode==='panorama'){
+       tell('正在生成 360° 全景图',8000)
+       screen=await engine.panorama();format='jpg'
+     }else engine.render(0,time,mode,true)
+     const blob=await new Promise(resolve=>screen.toBlob(resolve,format==='png'?'image/png':'image/jpeg',.95))
+     save(blob,'江理东园-'+id+'-'+mode+'-'+Date.now()+'.'+format)
+     tell(mode==='panorama'?'全景图已导出':'已保存无界面截图')
+   }catch(err){console.warn(err);tell('导出失败，请尝试降低画质')}
+   finally{busy=false}
+ }
+ function record(){
+   if(clip){finishRecording();return}
+   clip={seconds:0,samples:[],aspect:camera.aspect}
+   $('record').textContent='结束记录'
+   tell('正在记录运镜，最长 15 秒')
+ }
+ function finishRecording(){
+   if(!clip)return
+   const data={fps:24,aspect:clip.aspect,format:'Three.js x y z, quaternion x y z w, vertical FOV in degrees',frames:clip.samples}
+   save(new Blob([JSON.stringify(data)],{type:'application/json'}),'east-camera-'+Date.now()+'.json')
+   $('record').textContent='记录运镜'
+   clip=null;tell('已导出相机轨迹 JSON')
+ }
+ $('instructions').innerHTML=(engine.compact?[
+  ['行走','左下摇杆移动，右侧拖动转头，双指缩放。'],
+  ['飞行','点飞行切换模式，按右侧箭头升降。'],
+  ['全景','拖动环视，双击旋转或暂停，截图导出展开图。'],
+  ['地图','点小地图，选择地点或触摸任意位置。'],
+  ['乘车','在地图上切换线路或跳站，双击画面回正。']
+ ]:[
+  ['W A S D','移动，按 Shift 加速。拖动环视，滚轮缩放。'],
+  ['F · E / Q','步行与飞行切换。飞行时上升 / 下降。'],
+  ['M · 地图','搜索地标或在地图上直接点选位置。'],
+  ['V · 全景','双击旋转或暂停，按 K 导出等距柱状全景图。'],
+  ['T / R','自动航拍 / 四季过山车，空格暂停，Esc 接管。'],
+  ['乘车中','W / S 换向，C 切车尾，双击回正。M 切换线路。'],
+  ['K / H','保存截图 / 隐藏界面。双击可恢复。']
+ ]).map(([a,b])=>'<div><b>'+a+'</b><span>'+b+'</span></div>').join('')
+ $('home').onclick=()=>{moveTo(places[0],true);setUrl('gate')}
+ $('sound').onclick=sound
+ $('screen').onclick=fullScreen
+ $('full').onclick=()=>{$('manual').close();fullScreen()}
+ $('guide').onclick=showHelp
+ $('quality').onchange=e=>{engine.quality(e.target.value);fit()}
+ $('volume').oninput=e=>music.volume=e.target.value/100
+ $('capture').onclick=capture
+ $('record').onclick=()=>{$('manual').close();record()}
+ $('clean').onclick=()=>{$('manual').close();hideUI(true)}
+ $('snapshot').onclick=()=>{$('manual').close();capture()}
+ $('resetPos').onclick=()=>{$('manual').close();moveTo(places[0],true);setUrl('gate')}
+ $('show').onclick=()=>hideUI(false)
+ $('mini').onclick=$('place').onclick=openMap
+ $('weather').onclick=()=>{
+   $('skyPanel').hidden=!$('skyPanel').hidden
+   $('weather').setAttribute('aria-expanded',String(!$('skyPanel').hidden))
+ }
+ $('panoExit').onclick=()=>setMode(previous)
+ $('prevSpot').onclick=()=>moveTo(places[(lastSpot+places.length-1)%places.length])
+ $('nextSpot').onclick=()=>moveTo(places[(lastSpot+1)%places.length])
+ for(const b of all('#dock button'))b.onclick=()=>{
+   setMode(b.dataset.mode)
+   if(mode==='fly')tell(engine.compact?'用右侧箭头升降':'自由飞行 · E 上升 / Q 下降')
+   if(mode==='ride')tell('点击声音图标，聆听原创配乐《三江四时》',3100)
+ }
+ $('pause').onclick=()=>{paused=!paused;playUI()}
+ $('restart').onclick=()=>{paused=false;lookX=lookY=0;rideDirection=1;travelPose(0);playUI();if(!music.paused)music.currentTime=0}
+ $('speed').onclick=()=>{speed=speed===1?1.5:speed===1.5?.5:1;playUI()}
+ $('reverse').onclick=()=>{rideDirection*=-1;lookX=lookY=0;playUI();travelPose(clock)}
+ $('view').onclick=()=>{tail=!tail;lookX=lookY=0;playUI();travelPose(clock)}
+ $('leave').onclick=()=>setMode('fly')
+ $('seek').oninput=e=>{
+   travelPose(Number(e.target.value)/10000)
+   weather.update(0,time,camera,true)
+   if(mode==='ride'&&!music.paused)music.currentTime=clock*119.99
+ }
+ $('seek').onchange=()=>canvas.focus()
+ function step(dt){
+    if(playerMode()){
+      if(!paused) {
+        let t=clock+dt*speed*(mode==='ride'?rideDirection/ride.seconds:1/flight.seconds)
+        if(mode==='flight'&&t>=1){paused=true;t=1;playUI()}
+        if(mode==='ride')t=(t+1)%1
+        clock=t
+      }
+      if(keys.has('KeyA')||keys.has('ArrowLeft'))lookX-=dt*1.25
+      if(keys.has('KeyD')||keys.has('ArrowRight'))lookX+=dt*1.25
+      travelPose(clock)
+      return
+    }
+    if(mode==='panorama'){
+       if(panoSpin)yaw+=dt*.127
+       if(keys.has('ArrowLeft'))yaw-=dt
+       if(keys.has('ArrowRight'))yaw+=dt
+    }else{
+       const fly=mode==='fly'
+       const has=(...codes)=>+codes.some(key=>keys.has(key))
+       let x=has('KeyD','ArrowRight')-has('KeyA','ArrowLeft')+joy.x
+       let z=has('KeyS','ArrowDown')-has('KeyW','ArrowUp')+joy.z
+       let y=fly?has('KeyE')-has('KeyQ'):0
+       const len=Math.hypot(x,z,y)
+       const accelerated=has('ShiftLeft','ShiftRight')||(engine.compact&&len>.93)
+       const v=fly?(accelerated?52:17.4):(accelerated?7.35:2.11)
+       if(len>1){x/=len;y/=len;z/=len}
+       const s=Math.sin(yaw),c=Math.cos(yaw)
+       const p=camera.position
+       if(len>.04){
+          const factor=v*dt
+          const dx=(x*c-s*z)*factor,dz=(z*c+s*x)*factor
+          const h=physics.move(p,dx,y*factor,dz,fly)
+          distance+=factor
+          if(!fly){
+             bob+=dt*(accelerated?12.2:8.9)
+             p.y=lerp(p.y,h+.034*Math.sin(bob),1-Math.exp(-dt*(entryHeight?2:13)))
+             if(entryHeight){baseFov=lerp(baseFov,59,1-Math.exp(-dt*2.4));if(p.y<2.07)entryHeight=false}
+          }
+          if(distance>18&&frame%18===0)nameSpot(nearest())
+          $('tips').classList.add('fade')
+       }else if(!fly&&distance>0){
+          const target=physics.floor(p.x,p.z)
+          if(target!==null)p.y=lerp(p.y,target+1.65,1-Math.exp(-dt*(entryHeight?2:13)))
+          if(entryHeight){baseFov=lerp(baseFov,59,1-Math.exp(-dt*2.4));if(p.y<2.07)entryHeight=false}
+       }
+    }
+    camera.rotation.set(pitch,-yaw,0,'YXZ')
+    fit()
+ }
+ function tick(dt,force=false){
+    if(busy)return
+    if(!dialog()||force){time+=dt;step(dt)}
+    if(frame%5===0||force){
+       const dir=camera.getWorldDirection(new T.Vector3())
+       map.preview(camera.position.x,camera.position.z,Math.atan2(dir.x,-dir.z),camera.position.y)
+    }
+    engine.render(dt,time,mode,force)
+    if(clip&&!dialog()){
+       const {position:p,quaternion:q}=camera
+       clip.seconds+=dt
+       while(clip.samples.length/24<=clip.seconds&&clip.samples.length<360){
+          clip.samples.push([...p.toArray(),...q.toArray(),camera.fov].map(v=>+v.toFixed(7)))
+       }
+       if(clip.samples.length>=360)finishRecording()
+    }
+    frame++
+ }
+ let last=performance.now(),running=true
+ function loop(now){
+    const dt=Math.min(.11,Math.max(.0001,(now-last)*.001));last=now
+    if(running&&!document.hidden&&!dialog())tick(dt)
+    autoFrame=requestAnimationFrame(loop)
+ }
+ canvas.onwebglcontextlost=e=>{e.preventDefault();running=false;tell('图形上下文中断，等待恢复',8000)}
+ canvas.onwebglcontextrestored=()=>location.reload()
+ window.addEventListener('resize',fit)
+ chooseWeather(Object.hasOwn(presets,params.get('weather'))?params.get('weather'):'day',true)
+ if(params.get('line')==='lake')lineId='lake'
+ setFromHash()
+ if(params.get('pano')==='1')setMode('panorama')
+ if(params.get('clean')==='1')hideUI(true)
+ if(params.get('quality')==='high'||params.get('quality')==='low')engine.quality(params.get('quality'))
+ progress(92,'正在绘制首帧')
+ tick(0,true)
+ requestAnimationFrame(()=>{
+   tick(0,true);progress(100,'进入东园')
+   $('load').classList.add('ready')
+   setTimeout(()=>$('load').hidden=true,440)
+   if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setTimeout(()=>$('tips').classList.add('fade'),9700)
+   window.dispatchEvent(new Event('campus-ready'))
+ })
+ // Deterministic QA interface, enabled only for local camera and navigation tests.
+ if(params.get('qa')==='1'){
+    window.tour={
+      get:()=>({mode,id,clock,paused,tail,rideDirection,lineId,weather:baseWeather,
+        music:!music.paused,musicTime:music.currentTime,climate:{...weather.state},
+        p:camera.position.toArray(),q:camera.quaternion.toArray(),fov:camera.fov,
+        ratio:camera.aspect,frame,perf:engine.stats(),time}),
+      pose:spec=>{if(playerMode())setMode('fly');mode='fly';perspective(spec);modeUI();tick(0,true)},
+      cam:key=>{if(playerMode())setMode('fly');mode='fly';perspective(cameras.find(q=>q.id===key));modeUI();tick(0,true)},
+      go:key=>{moveTo(places.find(p=>p.id===key),true);tick(0,true)},
+      sky:key=>{chooseWeather(key,true);tick(0,true)},
+      mode:name=>{setMode(name);tick(0,true)},line:key=>{setupLine(key);tick(0,true)},
+      seek:t=>{paused=true;travelPose(t);time=t*(mode==='flight'?60:ride.seconds);tick(0,true);playUI()},
+      pause:r=>{running=!r},clean:hideUI,advance:dt=>tick(dt),quality:engine.quality,
+      snapshot:(type='image/jpeg',quality=.93)=>{tick(0,true);return canvas.toDataURL(type,quality)},
+      pano:async()=>{const c=await engine.panorama();return c.toDataURL('image/jpeg',.93)}
+    }
+ }
+ last=performance.now()
+ autoFrame=requestAnimationFrame(loop)
+}
+start().catch(fail)

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+offline/
+.tmp/
+.cache/
+__pycache__/
+*.pyc
+.DS_Store
+*.blend1
+*.blend@
+*.log
+.env*
+playwright-report/
+test-results/
+
+.venv/
+.ruff_cache/
