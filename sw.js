@@ -1,13 +1,13 @@
 /* Offline fallback for this project path only. Filled at build time. */
-const revision="5fa319a5aefbec"
-const assets=["assets/3f789ce48-cumulus.webp","assets/bf7a58a19-noise.png","assets/e2820f629-plants.bin","assets/02eb11b4d-east.bin","assets/12f9064ce-ground.webp","assets/ec6a08078-atelier.bin","assets/c9f4e3533-survey.bin","assets/888ce2bcf-nursery.bin","assets/e855ce0cb-canopy.webp","assets/987f2dbf6-materials.webp","assets/47267bf48-inscription.webp","assets/d5601b178-shade.webp","assets/5f1477c2e-four-seasons.mp3","assets/32b4ff464-campus.js"]
+const revision="099ed7836b910a"
+const assets=["assets/3f789ce48-cumulus.webp","assets/bf7a58a19-noise.png","assets/e2820f629-plants.bin","assets/02eb11b4d-east.bin","assets/12f9064ce-ground.webp","assets/774337ebe-atelier.bin","assets/2aec9b64f-survey.bin","assets/888ce2bcf-nursery.bin","assets/e855ce0cb-canopy.webp","assets/987f2dbf6-materials.webp","assets/47267bf48-inscription.webp","assets/cfbbad0f5-shade.webp","assets/5f1477c2e-four-seasons.mp3","assets/eda3d6fdc-campus.js"]
 const root=self.registration.scope
 const cachePrefix='jxust-east '+root+' '
 const cacheKey=cachePrefix+revision
 const absolute=p=>new URL(p,root).href
 const routes=['','coaster/','detail/']
 const audio=absolute(assets.find(name=>name.endsWith('.mp3')))
-const detail=["assets/ec6a08078-atelier.bin","assets/c9f4e3533-survey.bin","assets/888ce2bcf-nursery.bin","assets/e855ce0cb-canopy.webp","assets/987f2dbf6-materials.webp","assets/47267bf48-inscription.webp","assets/d5601b178-shade.webp"].map(absolute)
+const detail=["assets/774337ebe-atelier.bin","assets/2aec9b64f-survey.bin","assets/888ce2bcf-nursery.bin","assets/e855ce0cb-canopy.webp","assets/987f2dbf6-materials.webp","assets/47267bf48-inscription.webp","assets/cfbbad0f5-shade.webp"].map(absolute)
 const base=["assets/e2820f629-plants.bin","assets/02eb11b4d-east.bin","assets/12f9064ce-ground.webp"].map(absolute)
 const optional=[...base,...detail]
 const preload=assets.filter(name=>!name.endsWith('.mp3')&&!optional.includes(absolute(name))).map(absolute)
