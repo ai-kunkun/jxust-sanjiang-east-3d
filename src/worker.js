@@ -5,9 +5,12 @@ const root=self.registration.scope
 const cachePrefix='jxust-east '+root+' '
 const cacheKey=cachePrefix+revision
 const absolute=p=>new URL(p,root).href
-const routes=['','coaster/']
+const routes=['','coaster/','detail/']
 const audio=absolute(assets.find(name=>name.endsWith('.mp3')))
-const preload=assets.filter(name=>!name.endsWith('.mp3')).map(absolute)
+const detail=__DETAIL__.map(absolute)
+const base=__BASE__.map(absolute)
+const optional=[...base,...detail]
+const preload=assets.filter(name=>!name.endsWith('.mp3')&&!optional.includes(absolute(name))).map(absolute)
 const indexURL=url=>{
   if(url.origin!==self.location.origin)return
   const key=url.origin+url.pathname
@@ -31,13 +34,14 @@ async function install(){
     if(isHTML&&!(await response.clone().text()).includes('"revision":"'+revision+'"'))throw new Error('Waiting for consistent release')
     await cache.put(path,response)
  }
- // Only promote a complete release. Never include the optional soundtrack at install.
+ // Only the shared entry points and rendering resources are always needed.
+ // Complete the chosen model on activation. Never preload the other edition.
  try{
    await Promise.all(routes.map(p=>required(absolute(p))))
    await Promise.all(preload.map(required))
-   for(const name of previous){
-      const music=await (await caches.open(name)).match(audio)
-      if(music){await cache.put(audio,music);break}
+   for(const path of [audio,...optional])for(const name of previous){
+      const prior=await (await caches.open(name)).match(path)
+      if(prior){await cache.put(path,prior);break}
    }
    await self.skipWaiting()
  }catch(e){await caches.delete(cacheKey);throw e}
@@ -50,7 +54,17 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
   await self.clients.claim()
 })()))
 self.addEventListener('message',event=>{
- if(event.data==='version'&&event.ports[0])event.ports[0].postMessage(revision)
+ if(['version','detail'].includes(event.data)&&event.ports[0])event.waitUntil((async()=>{
+    try{
+      const cache=await caches.open(cacheKey)
+      for(const path of (event.data==='detail'?detail:base))if(!await cache.match(path)){
+        const res=await fetch(path,{cache:'force-cache'})
+        if(res.status!==200)throw Error('offline')
+        await cache.put(path,res)
+      }
+      event.ports[0].postMessage(revision)
+    }catch{event.ports[0].postMessage('unavailable')}
+ })())
 })
 async function navigation(request,path){
  const controller=new AbortController()
@@ -102,6 +116,6 @@ self.addEventListener('fetch',event=>{
  const path=indexURL(new URL(request.url))
  if(request.mode==='navigate'&&path)event.respondWith(navigation(request,path))
  else if(request.url===audio)event.respondWith(soundtrack(request))
- else if(preload.includes(request.url))event.respondWith(resource(request))
+ else if(preload.includes(request.url)||optional.includes(request.url))event.respondWith(resource(request))
 })
 

@@ -1,10 +1,24 @@
 # 江理漫游 · 江西理工大学三江校区东园
 
+[![图书馆湖畔 · 在浏览器中实时绘制](docs/lakeside.jpg)](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/)
+
+**[湖畔精细版](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/)　[四季航拍](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#flight)　[精细版过山车](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#ride)　[离线下载](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest)**
+
 **[走进南阳门](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/)　[四季过山车](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/coaster/)　[一分钟航拍](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#flight)　[黄昏的图书馆](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/?weather=dusk#lake)**
 
 在赣州，从客家大道边的校名石出发，走过冶金广场和中华冶金文化长廊，去图书馆旁看水面倒影。再往北是大学生公园、梅园和北华门。打开地图可以去两侧的学院楼、宿舍、食堂、体育馆、标准田径场和赣南实验室。
 
 非官方外景重建。用公开资料和人工标定估算建筑轮廓、相对高度与视点。没有室内全景、现场测绘或校方竣工数据。细部和季节景象含艺术处理，不能用作实地导航。详见[资料、尺度与估算](SOURCES.md)。
+
+## 选择场景
+
+| 入口 | 内容 |
+| --- | --- |
+| [精细版](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/) | 用东园 V08 网格漫游。可在地图里搜索 67 个相机编号，例如 [A05 南阳门](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#A05)、[C05 阅道楼](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#C05)、[C07 宿舍](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#C07)、[E08 拱桥](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#E08)。按 T 播放 12 段原模型航线 |
+| [轻量版](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/) | 从南阳门步行出发，适合手机和网络较慢的环境。含 57 个地标及视点，有 [广场](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#plaza)、[图书馆草坪](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#lawn)、[水岸夕照](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#sunset) 三个按实拍调校的构图 |
+| [四季过山车](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/coaster/) | 直接登上轻量版列车。两个版本都能乘车、看全景、导出截图和接管飞行 |
+
+两版独立加载。右上角可切换，点击声音图标后才加载音乐。第一次联网进入后，等操作指南显示“已缓存场景”，同一浏览器就能离线重开访问过的版本。清理站点数据或设备自动回收缓存后需要重新联网。首次就遇到限流时，可从 GitHub Releases 取得离线包。
 
 ## 怎么玩
 
@@ -31,15 +45,18 @@ npm run build
 npm start
 ```
 
-打开 [本地校园](http://127.0.0.1:4180/) 或 [本地过山车](http://127.0.0.1:4180/coaster/)。开发服务器也支持 GitHub Pages 项目子路径。修改源码或模型后，重新执行 `npm run build` 并刷新。
+打开 [本地校园](http://127.0.0.1:4180/)、[本地精细版](http://127.0.0.1:4180/detail/) 或 [本地过山车](http://127.0.0.1:4180/coaster/)。开发服务器也支持 GitHub Pages 项目子路径。修改源码或模型后，重新执行 `npm run build` 并刷新。
 
-- `npm run offline` 将模型、纹理、音乐、程序和许可证内嵌为 `offline/east.html`、`offline/coaster.html`。各自可独立双击打开，使用系统浏览器，无需本地服务器。
+- `npm run offline` 将模型、纹理、音乐、程序和许可证内嵌为 `offline/east.html`、`offline/detail.html` 和 `offline/coaster.html`。各自可独立双击打开，使用系统浏览器，无需本地服务器。
 - `npm test` 检查模型完整性、地标落点、碰撞、桥梁、台阶、线路净空和季节曲线。
+- 安装 Chrome 后运行 `node tests/browser.mjs --offline`、`node tests/cache.mjs` 和 `node tests/detail-browser.mjs --offline`。最后一项需要另一个终端先运行 `npm start`。可用 `CHROME` 指定浏览器路径，`TOUR_URL` 指定待验证网站根路径并保留末尾斜杠。
 - `npm run build` 生成可部署的 `dist/`。发布时保留相对路径及 `.nojekyll`。本仓库使用 `main` 保存源文件，`gh-pages` 根目录保存生成的网站。
 
 ## 3D 工程
 
-使用 Blender 4.5 打开 [Sanjiang-East.blend](models/Sanjiang-East.blend)。按区域和用途组织集合，可编辑网格、材质、光照、关联植被和校准相机。米制坐标的原点位于图书馆中心。Web 端使用 [east.glb](models/east.glb) 的压缩副本，由 Three.js 批量实例化树木与灌木，并绘制季节、湖面反射和轨道。
+精细版采用 V08 建筑、乔木和相机的压缩衍生数据。完整转换流程、通行网格、材质来源和机位约定见[精细版制作说明](docs/V08.md)。
+
+轻量版使用 Blender 4.5 打开 [Sanjiang-East.blend](models/Sanjiang-East.blend)。按区域和用途组织集合，可编辑网格、材质、光照、关联植被和校准相机。米制坐标的原点位于图书馆中心。Web 端使用 [east.glb](models/east.glb) 的压缩副本，由 Three.js 批量实例化树木与灌木，并绘制季节、湖面反射和轨道。
 
 需要重建时，使用 CPython 3.11 的独立虚拟环境。请先另存手工编辑的版本，生成过程会覆盖同名输出。
 

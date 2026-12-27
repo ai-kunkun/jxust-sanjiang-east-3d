@@ -36,6 +36,7 @@ try {
  })
  const files=await inventory()
  assert.ok(files.some(s=>s.endsWith('east.bin')))
+ assert.ok(files.every(s=>!s.endsWith('atelier.bin')&&!s.endsWith('nursery.bin')&&!s.endsWith('survey.bin')))
  assert.ok(files.every(s=>!s.includes('.mp3')&&s.startsWith(new URL(base).pathname)))
  assert.ok((await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL))===base+'sw.js')
  console.log('First visit',cold,'cached',files,'local requests',requests)
@@ -74,11 +75,18 @@ try {
     const shot=await page.evaluate(()=>tour.snapshot())
     assert.ok(shot.length>12000)
  }
+ await reload('detail/?qa=1','A01','fly')
+ const extended=await metrics(),both=await inventory()
+ for(const item of ['atelier.bin','nursery.bin','survey.bin','east.bin','.mp3']){
+    assert.ok(both.some(s=>s.endsWith(item)),item+' in cache')
+ }
+ console.log('Detail upgrade',extended)
  if(server){
    limited=true
    const index=requests.length
    await reload('?qa=1&retry=1#plaza','plaza','fly')
    assert.ok(requests.slice(index).some(s=>s.includes('?qa=1')))
+   await reload('detail/?qa=1&retry=1#E08','E08','fly')
    console.log('Simulated 429 fallback passed')
  }
  await context.setOffline(true)
@@ -87,10 +95,11 @@ try {
  await page.click('#sound')
  await page.waitForFunction(()=>tour.get().music&&tour.get().musicTime>.1)
  await reload('?qa=1#lawn','lawn','walk')
- console.log('Offline re-navigation, cached audio and both entrances passed')
+ await reload('detail/?qa=1#C07','C07','fly')
+ console.log('Offline navigation, cached audio and all three entrances passed')
  assert.deepEqual(errors,[])
  const sum=(a,k)=>a.reduce((s,r)=>s+r[k],0)
- const report={base,loadTime,gl,cold,warm,coldTransfer:sum(cold,'transfer'),warmTransfer:sum(warm,'transfer'),coldDecoded:sum(cold,'decoded'),files,offline:true,rateLimited:!!server}
+ const report={base,loadTime,gl,cold,warm,extended,upgradeTransfer:sum(extended,'transfer'),coldTransfer:sum(cold,'transfer'),warmTransfer:sum(warm,'transfer'),coldDecoded:sum(cold,'decoded'),files,offline:true,rateLimited:!!server}
  console.log('Transferred',report.coldTransfer,report.warmTransfer)
  await writeFile(resolve(to,'cache.json'),JSON.stringify(report,null,2))
 } finally {

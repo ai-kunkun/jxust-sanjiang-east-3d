@@ -32,7 +32,7 @@ export async function readPlants(url) {
  }
  return entries
 }
-function foliarMaterial(U,kind){
+export function foliarMaterial(U,kind){
  const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  m.customProgramCacheKey=()=> 'specimen-'+kind
  m.onBeforeCompile=s=>{
@@ -84,10 +84,10 @@ export function plantSpecimens(scene,trees,templates,U,compact){
    const group=trees.filter(p=>p[3]===kind&&p[4]%2===variant)
    if(!group.length)continue
    const mesh=new T.InstancedMesh(g,foliarMaterial(U,kind),group.length)
-   const rows=group.map(([x,z,h,k,seed])=>{
+   const rows=group.map(([x,z,h,k,seed,span,base=0])=>{
      const w=(.85+(seed%301)*.001)*h
-     const m=new T.Matrix4().makeRotationY((seed%628)*.01).scale(new T.Vector3(w,h,w)).setPosition(x,0,z)
-     return {m,s:new T.Sphere(new T.Vector3(x,.51*h,z),.63*h+.25)}
+     const m=new T.Matrix4().makeRotationY((seed%628)*.01).scale(new T.Vector3(w,h,w)).setPosition(x,base,z)
+     return {m,s:new T.Sphere(new T.Vector3(x,base+.51*h,z),.63*h+.25)}
    })
    mesh.frustumCulled=false
    mesh.castShadow=!compact;mesh.receiveShadow=true

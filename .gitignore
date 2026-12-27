@@ -14,4 +14,5 @@ playwright-report/
 test-results/
 
 .venv/
+.venv-v08/
 .ruff_cache/

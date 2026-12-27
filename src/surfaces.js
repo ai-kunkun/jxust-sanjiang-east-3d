@@ -189,9 +189,15 @@ if(reach<57.9){
   float lower=smoothstep(3.2,4.,p.y)*(1.-smoothstep(21.72,22.07,p.y));
   float occlusion=1.-smoothstep(40.,53.,reach);
   ao*=1.-occlusion*(lower*.61+.13);
+  if(kind==14.&&lower>.03){
+    vec3 ray=reflect(-V,ns);
+    float line=smoothstep(.7,.99,abs(sin(3.68*ray.x-1.97*ray.z)));
+    diffuseColor.rgb*=mix(.38,1.2,line)*(.34+.66*abs(ray.y));
+    addColor+=vec3(.07,.079,.093)*line*.47;
+  }
   if(kind==8.&&lower>.0){
     addColor*=1.-occlusion*.76;
-    diffuseColor.rgb*=.68;
+    diffuseColor.rgb*=.44;
   }
   if(p.y>21.7 && p.y<36.01 && reach>48.6){
     float v=abs(p.y-28.37);
@@ -200,9 +206,9 @@ if(reach<57.9){
     if(kind==8.||kind==22.){
       ao*=1.-.51*glow;
       if(kind==22.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.086,.122,.123),glow);
-      addColor*=mix(1.,.11,glow);
+      addColor*=mix(1.,.26,glow);
       float sparkle=random2(floor(vec2(u*.72,p.y*1.68)));
-      addColor+=vec3(.51,.62,.594)*(line*.31+exp(-v*.67)*.026+step(.943,sparkle)*.062)*glow*under;
+      addColor+=vec3(.69,.699,.602)*(line*.51+exp(-v*.67)*.026+step(.928,sparkle)*.018*smoothstep(.66,.92,abs(sin(p.y*5.))))*glow*under;
       if(kind==8.)addColor+=vec3(.029,.065,.086)*.38*under;
     }
   }
@@ -214,12 +220,16 @@ if(reach<57.9){
     vec3 warm=vec3(1.,.849,.631);
     float spot=exp(-.285*pow(abs(mod(u+4.0,8.)-4.),2.));
     float above=exp(-.91*abs(p.y-21.42));
-    addColor+=warm*glow*(pool*.34*signFace+.092*above*spot+.036*above)*(1.-smoothstep(.11,.48,norm.y));
+    addColor+=warm*glow*(pool*.28*signFace+.117*above*spot+.036*above)*(1.-smoothstep(.11,.48,norm.y));
+    if(kind==14.&&reach>44.5){
+      float shaft=exp(-abs(p.y-20.55)*.16);
+      addColor+=vec3(.112,.117,.113)*glow*shaft*(.24+.71*smoothstep(.66,.95,abs(sin(5.3*ns.z+2.14*ns.x))));
+    }
     if(abs(u)<7.65&&p.y<12.47&&reach>40.){
       float line=exp(-abs(p.y-10.6)*1.59);
-      addColor+=vec3(.68,.82,.63)*glow*(line*.34+.11);
+      addColor+=vec3(.94,.791,.54)*glow*(line*.32+.075);
     }
-    if(kind==14.)addColor+=vec3(.081,.099,.107)*glow*lower*(.52+.48*smoothstep(6.,15.,p.y));
+    if(kind==14.)addColor+=vec3(.092,.098,.105)*glow*lower*(.35+.46*smoothstep(6.,15.,p.y));
     if(kind==8.&&reach>41.){
       addColor+=vec3(.004,.016,.021)*glow;
       float blind=smoothstep(.9,.999,random2(floor(vec2(u*.84,p.y*.27))));
@@ -235,7 +245,65 @@ if(uRain>.001 && top>.5){
 float cover=clamp((snowFactor*1.08+(grain.b-.5)*.36)*uSnow,0.,.97);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.891,.917,.97)*(.92+.11*grain.g),cover);
 `
-export function furnish(root,climate,ground,renderer,scene,compact){
+const detailHeader=`
+varying float vPaint;
+varying vec3 vLocal;
+uniform float uArcade;
+uniform sampler2D uInscription,uAggregate;
+// Keep the gradients continuous at the repeating edges of each atlas cell.
+vec3 mineral(vec2 cell,vec2 uv) {
+  vec2 absUV=.5*cell+.5*clamp(fract(uv),vec2(.002),vec2(.998));
+  return textureGrad(uAggregate,absUV,.5*dFdx(uv),.5*dFdy(uv)).rgb;
+}
+`
+const detailTiling=`
+// Use local coordinates so the same pools of light follow each of the
+// repeated dorms, even on the rotated pairs. Lights are 7.56 m apart.
+if(uArcade>.5 && abs(vLocal.z)<14. && p.y<21.99){
+  float walk=max(uNight,uDusk);
+  float column=abs(mod(vLocal.x+3.78,7.56)-3.78);
+  float level=mod(vLocal.y-.285,3.52);
+  float gutter=abs(abs(vLocal.z)-10.78);
+  float band=exp(-column*column*.203-gutter*gutter*.124);
+  float cone=band*(.09+.243*exp(-1.47*(3.52-level))+.047*step(level,.32));
+  float inner=smoothstep(8.3,11.2,abs(vLocal.z));
+  float exposed=step(1.35,level)*step(level,3.16)*smoothstep(.43,.92,norm.z);
+  ao*=mix(1.,.64+.26*exposed,.74*inner);
+  diffuseColor.rgb*=1.-.43*walk;
+  if(kind!=9.)addColor=addColor*.64+vec3(1.,.596,.233)*walk*(cone*(.45+.55*inner)+.011);
+  else addColor+=vec3(1.,.82,.37)*walk*.6;
+  if(kind==8.)addColor*=.58;
+}
+if(kind==12.) {
+   // Orthographic UV fit of the V08 name stone, in the world X/Y plane.
+   vec2 stoneUV=vec2(vWorld.x*.0411798506+.52173913,1.-(vWorld.y*.239137194-.116196764));
+   vec3 face=texture2D(uInscription,stoneUV).rgb;
+   diffuseColor.rgb=face*1.08;
+   float text=clamp((face.r-face.g)*1.8-.23,0.,1.);
+   addColor=mix(face*.021,vec3(.29,.007,.001),text*max(uNight,uDusk));
+   float lamp=exp(-pow((vWorld.y-1.91)*.74,2.));
+   addColor+=face*lamp*max(uNight*.67,uDusk*.25);
+   snowFactor*=.16;
+} else if(kind==1.){
+   vec3 blades=mineral(vec2(0.),plan*.122);
+   vec3 lawn=mineral(vec2(0.),vec2(plan.x+plan.y,plan.y-plan.x)*.038);
+   float moss=dot(blades,vec3(.26,.62,.12));
+   float detail=moss*1.35+.35*lawn.g;
+   diffuseColor.rgb*=mix(1.,.114+detail*1.27,.85*mist+.11);
+   diffuseColor.rgb*=vec3(1.07,.95,.87);
+} else if(kind==5.){
+   float d=mineral(vec2(1.,0.),plan*.184).g;
+   diffuseColor.rgb*=mix(1.,.31+1.86*d,mist*.96);
+} else if(kind==19.||kind==4.){
+   vec3 mineralColor=mineral(vec2(0.,1.),plan*.132);
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.18)+mineralColor*vec3(1.09,1.25,1.62),.42+.41*mist);
+} else if(kind==6.){
+   float asphalt=mineral(vec2(1.,1.),plan*.23).g;
+   diffuseColor.rgb*=mix(1.,.205+4.04*asphalt,mist*.76);
+}
+`
+
+export function furnish(root,climate,ground,renderer,scene,compact,aggregate,stone){
  const shared={...climate.U,uGround:{value:ground},uShadowLive:{value:1}}
  const materials=[]
  let waterObj
@@ -245,7 +313,9 @@ export function furnish(root,climate,ground,renderer,scene,compact){
   const old=o.material
   const m=new T.MeshLambertMaterial({color:old.color,side:T.DoubleSide,name})
   m.shadowSide=T.DoubleSide
-  m.customProgramCacheKey=()=> 'jxust-surfaces-v1'
+  const spec=o.userData.atelier
+  if(spec){m.vertexColors=true;m.flatShading=true}
+  m.customProgramCacheKey=()=> spec?'jxust-v08':'jxust-surfaces-v1'
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,shared,{uKind:{value:table[name]||0},uCloth:{value:({flagL:-1.98,flagR:1.98,flagC:0,flagStar:0})[name]??-99}})
     shader.vertexShader='varying vec3 vWorld,vSurface; uniform float uTime,uCloth;\n'+shader.vertexShader.replace('#include <project_vertex>',`
@@ -275,6 +345,36 @@ export function furnish(root,climate,ground,renderer,scene,compact){
         outgoingLight=outgoingLight*ao+addColor;
         #include <opaque_fragment>
       `)
+    if(spec) {
+      shader.uniforms.uAggregate={value:aggregate};shader.uniforms.uInscription={value:stone}
+      shader.uniforms.uArcade={value:o.name.startsWith('宿舍 |')?1:0}
+      const flag=/南阳门 .*旗帜 ([123])/.exec(o.name)
+      shader.uniforms.uPole={value:flag?(Number(flag[1])-2)*4.304:9999}
+      shader.vertexShader='uniform float uPole;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+        if (abs(uPole)<5.) {
+          float reach=clamp(dot(position.xz-vec2(uPole,359.97),vec2(.484,-.875)),0.,3.35);
+          float shift=sin(3.14*reach-.92*position.y-2.93*uTime)+.38*sin(5.6*reach-4.56*uTime);
+          transformed.xz+=vec2(.875,.484)*reach*shift*.067;
+          transformed.y+=reach*(.017*shift+.022*sin(1.27*uTime));
+        }
+        #include <project_vertex>
+      `)
+      shader.vertexShader='attribute float aKind; varying float vPaint; varying vec3 vLocal;\n'+shader.vertexShader
+       .replace('vWorld=(modelMatrix*vec4(transformed,1.)).xyz;',[
+         'vPaint=aKind;vLocal=position;',
+         '#ifdef USE_INSTANCING',
+         'vWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;',
+         '#else', 'vWorld=(modelMatrix*vec4(transformed,1.)).xyz;','#endif'].join('\n'))
+      shader.fragmentShader=detailHeader+shader.fragmentShader
+       .replace('vec3 ns=normalize(vSurface);','vec3 ns=normalize(cross(dFdx(vWorld),dFdy(vWorld)));')
+       .replace('float kind=uKind;','float kind=floor(vPaint+.5);')
+       .replace('if(p.y<1.51){','if(p.y<6.1){')
+       .replace('(p.xz+vec2(1000.,840.))/1800.', '(p.xz+vec2(852.25,834.25))/vec2(1440.,1344.)')
+       .replace('field.r*.54-field.g*mix(.33,.59,max(blend,1.-uShadowLive))','field.r*.82-field.g*mix(.33,.72,max(blend,1.-uShadowLive))')
+       .replace('if(kind==11.||kind==3.||kind==12.)ao=1.;', 'ao=mix(ao,1.,smoothstep(.56,2.5,p.y)*.84); if(kind==11.||kind==3.||kind==12.)ao=1.;')
+       .replace('float cover=clamp',detailTiling+'\nfloat cover=clamp')
+       .replace('float reach=max(abs(p.x),abs(p.z));','float reach=max(abs(p.x),abs(p.z)); if (reach<57.9) p.y=(p.y-4.91)*.922+3.45;')
+    }
   }
   materials.push(m)
   o.material=m;old.dispose()
@@ -288,16 +388,17 @@ export function furnish(root,climate,ground,renderer,scene,compact){
   shared.uShadowLive.value=renderer.shadowMap.enabled?1:0
   if(mirror){
     const {x,y,z}=camera.position
-    const visible=quality>0&&y<57&&x<211&&x> -369&&z<277&&z> -632&&mode!=='panorama'
+    const visible=(quality>0||(x>60&&x<165&&z>90&&z<201&&y<12))&&y<57&&x<211&&x> -369&&z<277&&z> -632&&mode!=='panorama'
     mirror.visible=visible;waterObj.visible=!visible
-    mirror.userData.refresh=force||frame%(compact?3:2)===0||!mirror.userData.once
+    mirror.userData.refresh=force||frame%(quality===0?4:compact?3:2)===0||!mirror.userData.once
   }
  }}
 }
 function lake(original,scene,U,compact){
- const geo=original.geometry.clone().translate(0,.68,0).rotateX(Math.PI/2)
+ const surface=original.userData.elevation??-.68
+ const geo=original.geometry.clone().translate(0,-surface,0).rotateX(Math.PI/2)
  const mirror=new Reflector(geo,{textureWidth:compact?384:1024,textureHeight:compact?248:576,multisample:0,clipBias:.005})
- mirror.position.y=-.68;mirror.rotation.x=-Math.PI/2
+ mirror.position.y=surface;mirror.rotation.x=-Math.PI/2
  const m=mirror.material
  Object.assign(m.uniforms,U)
  m.vertexShader='varying vec3 vSurfacePos;\n'+m.vertexShader.replace('void main() {','void main() { vSurfacePos=(modelMatrix*vec4(position,1.)).xyz;')
@@ -324,20 +425,35 @@ function lake(original,scene,U,compact){
    vec2 vertical=vec2(n.x*.0031+.0023*lines.y+.0006*ripple,riffle*.074+.006*ripple);
    wobble=mix(wobble,vertical,uVesper);
    vec2 q=vUv.xy/vUv.w+wobble;
+   q+=vec2(n.g-.36,n.r-.46)*vec2(.0019,.012)*uVesper;
    vec3 image=texture2D(tDiffuse,clamp(q,vec2(.001),vec2(.999))).rgb;
    vec3 base=mix(mix(vec3(.039,.129,.137),vec3(.031,.027,.037),uDusk),vec3(.013,.018,.041),uNight);
    float fresnel=pow(1.-clamp(v.y,.0,1.),3.);
    vec3 color=mix(base,image,.24+fresnel*.51+.15*uDusk);
    if(uVesper>.01){
+     // Microfacets stretch reflected verticals into short, irregular shafts.
+     // The horizontal displacement is kept small at a grazing angle.
+     vec2 screen=vUv.xy/vUv.w;
+     vec2 shiver=texture2D(uNoise,screen*vec2(.083,.514)+vec2(uTime*.0007,.007*uTime)).rg-.5;
+     vec2 slow=texture2D(uNoise,screen*vec2(.044,.107)-vec2(.00031*uTime,.006*uTime)).rb-.5;
+     vec2 centre=screen+vec2(.0067*slow.x+.0014*shiver.x,.078*slow.y+.025*shiver.y+.019*riffle);
      vec3 streak=vec3(0.);
-     for(int i=-2;i<=2;i++){
-        vec2 at=vec2(q.x+float(i)*.00079,q.y+float(i)*(.055+.016*lines.x));
-        streak+=texture2D(tDiffuse,clamp(at,vec2(.001),vec2(.999))).rgb;
+     float sum=0.;
+     for(int i=-5;i<=5;i++){
+        float j=float(i)+.71*shiver.y+.27*shiver.x;
+        vec2 at=centre+vec2(.00168*sin(j*3.5+slow.x*14.),j*(.024+.007*shiver.x));
+        float weight=1.-.079*abs(j);
+        vec3 sampleColor=texture2D(tDiffuse,clamp(at,vec2(.001),vec2(.999))).rgb;
+        // Keep reflected lamps bright after filtering.
+        streak+=sampleColor*(1.+.92*smoothstep(.45,1.3,sampleColor.g))*weight;
+        sum+=weight;
      }
-     vec3 waterColor=vec3(.0019,.0067,.0096)+mix(image,streak*.2,.68)*vec3(.774,.761,.744);
-     float sunPath=pow(max(0.,dot(normalize(-v.xz),normalize(uSun.xz))),160.);
-     waterColor+=vec3(.397,.191,.106)*sunPath;
-     waterColor*=.89+.16*fine.x+.089*ripple+.095*riffle;
+     float distanceFade=smoothstep(.005,.163,v.y);
+     vec3 waterColor=vec3(.0019,.0067,.0096)+mix(image,streak/sum,.91)*vec3(.487,.569,.62);
+     float sunPath=pow(max(0.,dot(normalize(-v.xz),normalize(uSun.xz))),128.);
+     waterColor+=vec3(.198,.097,.048)*sunPath;
+     waterColor*=.94+.24*shiver.y+.19*slow.x+.035*riffle;
+     waterColor*=mix(1.,.71,distanceFade);
      color=mix(color,waterColor,uVesper);
    }
    float s=max(dot(reflect(-v,normalize(vec3(n.x*.28,1.,n.y*.3))),uSun),.0);

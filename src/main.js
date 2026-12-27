@@ -5,6 +5,8 @@ import mainPlaces from '../data/places.json'
 import routes from '../data/routes.json'
 import cameras from '../data/cameras.json'
 import { icons,icon,setIcon } from './icons.js'
+import { vantagePoints,originalFlight } from './atelier.js'
+import { survey } from './survey.js'
 import { worldPhysics } from './navigation.js'
 import { makeRenderer } from './renderer.js'
 import { makeFlight,makeTrack,addTrack,clamp,smooth } from './routes.js'
@@ -47,8 +49,26 @@ const unitY=new T.Vector3(0,1,0)
 async function start(){
  icons()
  progress(12,'正在校对地标和路线')
- const physics=worldPhysics(site)
  const engine=await makeRenderer(site,progress)
+ const {meta}=engine
+ if(meta){
+    // Keep the photographic comparison stops separate from standing on paths.
+    // The V08 arch, sculpture and waterfront sit at different map coordinates.
+    const refined={
+      bridge:{p:[-113,1.92,119.5],at:[-98,119.5],target:[-88,4.3,119.5]},
+      square:{p:[0,2.1,266],at:[0,228],target:[0,8.85,228]},
+      library:{p:[.5,2.075,105],target:[0,17.43,36]},
+      lake:{p:[127,1.975,154],target:[-32,12,10]},
+      sunset:{p:[125.892,1.56,151.716],kind:'air'},
+      lawn:{p:[181,1.75,124],at:[181,124],target:[0,44.4,-1.61],fov:37.65,roll:-.026},
+      gate:{p:[.2,2.06,440],target:[.2,10,344],weather:'day'},
+    }
+    for(const spot of places)if(refined[spot.id])Object.assign(spot,refined[spot.id])
+    places.unshift(...vantagePoints(meta))
+    $('home').title='回到图书馆湖畔'
+    $('home').setAttribute('aria-label',$('home').title)
+ }
+ const physics=meta?await survey(window.CAMPUS.urls['survey.bin']):worldPhysics(site)
  const {scene,camera,weather}=engine
  const keys=new Set(),fingers=new Map()
  const joy={x:0,z:0}
@@ -56,7 +76,7 @@ async function start(){
  let lookX=0,lookY=0,bob=0,distance=0,time=0,frame=0,paused=false,rideDirection=1,tail=false,speed=1
  let id='gate',lineId='main',rig=null,ride=null,clock=0,clip=null,panoSpin=true,entryHeight=false
  let busy=false,first=true,map,lastSpot=-1,autoFrame=null,uiMuted=false,lastInput=0
- const tracks=new Map(),flight=makeFlight(routes.flight)
+ const tracks=new Map(),flight=meta?originalFlight(meta):makeFlight(routes.flight)
  const angles=new T.Euler(0,0,0,'YXZ')
  const music=new Audio()
  music.loop=true;music.volume=.48;music.preload='none'
@@ -157,7 +177,7 @@ async function start(){
  function nameSpot(p){
     id=p.id;lastSpot=places.indexOf(p)
     $('placeName').textContent=p.name
-    $('placeLabel').textContent='当前地标'
+    $('placeLabel').textContent=p.v08?'精细版 · '+p.id:'当前地标'
     $('place').title=p.description+' · 打开地图'
  }
  function setUrl(target){
@@ -209,7 +229,10 @@ async function start(){
        weather.set(seasonal(clock))
        baseFov=69+clamp((pose.speed-30)/35)*7
     }else{
-       weather.set(cinematic(clock))
+       if(meta){
+         const presets=[{spring:.8},{dusk:.024},{autumn:.81,dusk:.77},{snow:.94,night:.083}]
+         weather.set({night:0,dusk:0,snow:0,spring:0,rain:0,autumn:0,...presets[pose.season]});frameAspect=16/9
+       }else weather.set(cinematic(clock))
        baseFov=pose.fov
     }
     fit()
@@ -221,9 +244,9 @@ async function start(){
       $('placeLabel').textContent=(obj.length*pose.u/1000).toFixed(2)+' km'
       weatherUI(clock<.265?'day':clock<.455?'rain':clock<.51?'day':clock<.755?'dusk':clock<.97?'snow':'day')
     }else{
-      $('playName').textContent='东园航拍 · '+(clock<.55?'白昼':clock<.84?'日落':'夜色')
-      $('placeLabel').textContent='正在飞越'
-      weatherUI(clock<.55?'day':clock<.84?'dusk':'night')
+      $('playName').textContent=meta?pose.title:'东园航拍 · '+(clock<.55?'白昼':clock<.84?'日落':'夜色')
+      $('placeLabel').textContent=meta?seasons[pose.season]:'正在飞越'
+      weatherUI(meta?['day','day','golden','snow'][pose.season]:clock<.55?'day':clock<.84?'dusk':'night')
     }
     $('placeName').textContent=nearest().name
  }
@@ -273,8 +296,8 @@ async function start(){
     setMode(spot.kind==='air'?'fly':'walk',true)
     perspective(spot)
     if(spot.weather&&!params.has('weather'))chooseWeather(spot.weather,true)
-    if(mode==='walk'&&spot.id!=='gate')camera.position.fromArray(physics.safe(camera.position.x,camera.position.z))
-    entryHeight=spot.id==='gate'
+    if(mode==='walk'&&(meta||spot.id!=='gate'))camera.position.fromArray(physics.safe(camera.position.x,camera.position.z))
+    entryHeight=!meta&&spot.id==='gate'
     nameSpot(spot)
     if(!fromHash)setUrl(spot.id)
     weather.update(0,time,camera,true)
@@ -477,7 +500,7 @@ async function start(){
   ['乘车中','W / S 换向，C 切车尾，双击回正。M 切换线路。'],
   ['K / H','保存截图 / 隐藏界面。双击可恢复。']
  ]).map(([a,b])=>'<div><b>'+a+'</b><span>'+b+'</span></div>').join('')
- $('home').onclick=()=>{moveTo(places[0],true);setUrl('gate')}
+ $('home').onclick=()=>{moveTo(places[0],true);setUrl(places[0].id)}
  $('sound').onclick=sound
  $('screen').onclick=fullScreen
  $('full').onclick=()=>{$('manual').close();fullScreen()}
@@ -488,7 +511,7 @@ async function start(){
  $('record').onclick=()=>{$('manual').close();record()}
  $('clean').onclick=()=>{$('manual').close();hideUI(true)}
  $('snapshot').onclick=()=>{$('manual').close();capture()}
- $('resetPos').onclick=()=>{$('manual').close();moveTo(places[0],true);setUrl('gate')}
+ $('resetPos').onclick=()=>{$('manual').close();moveTo(places.find(p=>p.id==='gate'),true);setUrl('gate')}
  $('show').onclick=()=>hideUI(false)
  $('mini').onclick=$('place').onclick=openMap
  $('weather').onclick=()=>{
@@ -600,7 +623,9 @@ async function start(){
  setFromHash()
  if(params.get('pano')==='1')setMode('panorama')
  if(params.get('clean')==='1')hideUI(true)
- if(params.get('quality')==='high'||params.get('quality')==='low')engine.quality(params.get('quality'))
+ if(params.get('quality')==='high'||params.get('quality')==='low'){
+    $('quality').value=params.get('quality');engine.quality(params.get('quality'))
+ }
  progress(92,'正在绘制首帧')
  tick(0,true)
  requestAnimationFrame(()=>{

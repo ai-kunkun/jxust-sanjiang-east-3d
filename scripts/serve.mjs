@@ -7,7 +7,7 @@ const port=Number(process.env.PORT||4180)
 export const server=http.createServer((req,res)=>{
  try {
   let path=decodeURIComponent(new URL(req.url,'http://localhost').pathname)
-  if(path.endsWith('/jxust-sanjiang-east-3d')||path.endsWith('/coaster')){
+  if(path.endsWith('/jxust-sanjiang-east-3d')||path.endsWith('/coaster')||path.endsWith('/detail')){
     res.writeHead(301,{location:path+'/'});res.end();return
   }
   path=path.replace(/^\/jxust-sanjiang-east-3d\//,'/')

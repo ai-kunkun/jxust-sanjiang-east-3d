@@ -9,6 +9,7 @@ function canopy(type) {
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=384
  const c=canvas.getContext('2d'),r=random(327+type)
+ c.translate(192,192);c.scale(type===3?.72:.64,type===3?.83:.66);c.translate(-192,-192)
  c.lineCap='round'
  function twig(x,y,tx,ty,w,tone){
    c.lineWidth=w;c.strokeStyle='rgb('+[tone,tone,tone].join(',')+')'
@@ -121,10 +122,10 @@ export function plantForest(scene,trees,U,compact) {
     m.compose(vector.set(x,y,z),q,s.set(w,h,1))
     groups[k].push([m.clone(),c.clone(),plant])
  }
- for (const [x,z,h,k,seed] of trees) {
+ for (const [x,z,h,k,seed,span,y0=0] of trees) {
    const a=seed*.005
    plant=[x,z,h,(seed%2593)/2593]
-   trunk(x,z,h,0,x,z,h*.765,h*.018)
+   trunk(x,z,h,y0,x,z,y0+h*.765,h*.018)
    {
      const count=compact?8:14,hue=(seed%1024)/1024
      color.setHSL(.198+hue*.066,.285+hue*.175,.219+hue*.11,T.SRGBColorSpace)
@@ -133,12 +134,12 @@ export function plantForest(scene,trees,U,compact) {
      for(let j=0;j<count;j++){
        const t=a+j*2.39996
        const ring=j/(count-1),r=k===3?.05*h*(1-ring):h*(.21-.13*ring)*(.72+.69*rnd())
-       const ty=h*(k===3?.36+.54*ring:.504+ring*.291+rnd()*.114)
+       const ty=y0+h*(k===3?.36+.54*ring:.504+ring*.291+rnd()*.114)
        const dx=x+Math.cos(t)*r,dz=z+Math.sin(t)*r
        const w=k===3?.64-ring*.34:.452+.246*rnd()
        add(k,dx,ty,dz,h*w,h*w*(k===3?1.39:.78+plant[3]*.32),-t+1.57,j%3===0?1.06:.22+.43*rnd(),color.clone().multiplyScalar(.71+.81*ring))
        if(j<(compact?3:5)&&k!==3){
-          const base=h*(.28+.049*j)
+          const base=y0+h*(.28+.049*j)
           trunk(x,z,h,base,dx,dz,ty,h*.0066)
           if(!compact&&j<2)trunk((x+dx)*.5,(z+dz)*.5,h,.5*(base+ty),dx-Math.sin(t)*h*.13,dz+Math.cos(t)*h*.13,ty+h*.06,h*.0038)
        }
@@ -162,8 +163,9 @@ export function plantForest(scene,trees,U,compact) {
  })
  return items
 }
-export function lightPoints(scene,lights,U,lanterns=[]){
- const positions=lights.map(([x,z,a])=>[x+Math.cos(a)*1.1,6.84,z+Math.sin(a)*1.1])
+export function lightPoints(scene,lights,U,lanterns=[],measured){
+ const positions=measured||lights.map(([x,z,a])=>[x+Math.cos(a)*1.1,6.84,z+Math.sin(a)*1.1])
+ if(!measured){
  for(let i=0;i<30;i++){
    const a=i*Math.PI/15
    positions.push([Math.cos(a)*78,1.1,Math.sin(a)*78])
@@ -175,6 +177,7 @@ export function lightPoints(scene,lights,U,lanterns=[]){
      positions.push([d,21.24,49.14*side],[49.14*side,21.24,d])
      if(Math.abs(i)===1)positions.push([30.92*i,21.44,47.4*side],[47.4*side,21.44,30.92*i])
    }
+ }
  }
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(positions.flat(),3))

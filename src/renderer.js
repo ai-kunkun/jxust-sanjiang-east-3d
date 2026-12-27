@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {finish} from './finish.js'
+import {readNursery,plantNursery} from './nursery.js'
+import { atelier } from './atelier.js'
 import { unpackModel } from './unpack.js'
 import { makeClimate,addParticles } from './climate.js'
 import { lawn } from './meadow.js'
@@ -9,13 +12,15 @@ import { plantForest,plantBeds,lightPoints } from './forest.js'
 
 const urls=window.CAMPUS.urls
 async function unpack(progress){
+ const detail=window.CAMPUS.detail
+ const url=urls[detail?'atelier.bin':'east.bin']
  let input
- if(urls['east.bin'].startsWith('data:')){
-   const text=atob(urls['east.bin'].split(',')[1])
+ if(url.startsWith('data:')){
+   const text=atob(url.split(',')[1])
    input=new Uint8Array(text.length)
    for(let i=0;i<text.length;i++)input[i]=text.charCodeAt(i)
  }else{
-   const res=await fetch(urls['east.bin'])
+   const res=await fetch(url)
    if(!res.ok)throw new Error('模型下载失败 '+res.status)
    const total=Number(res.headers.get('content-length'))
    if(total>0&&res.body?.getReader&&!res.headers.get('content-encoding')){
@@ -32,6 +37,7 @@ async function unpack(progress){
    }else input=new Uint8Array(await res.arrayBuffer())
  }
  progress(54,'正在展开场景网格')
+ if(detail)return atelier(input,progress)
  const buffer=unpackModel(input)
  return new GLTFLoader().parseAsync(buffer.buffer,'')
 }
@@ -90,28 +96,39 @@ export async function makeRenderer(site,progress){
  resize()
  window.addEventListener('resize',resize)
  progress(23,'正在载入校园模型')
- const [{scene:root},ground,noise,plants,cumulus]=await Promise.all([unpack(progress),texture('ground.webp',false),texture('noise.png',true),readPlants(urls['plants.bin']),texture('cumulus.webp',false)])
+ const [model,ground,noise,plants,cumulus,aggregate,stone]=await Promise.all([unpack(progress),texture(window.CAMPUS.detail?'shade.webp':'ground.webp',false),texture('noise.png',true),window.CAMPUS.detail?readNursery(urls):readPlants(urls['plants.bin']),texture('cumulus.webp',false),window.CAMPUS.detail&&texture('materials.webp',false),window.CAMPUS.detail&&texture('inscription.webp',false)])
+ const {scene:root,meta}=model
+ if(meta){site.trees=meta.trees;site.cover=meta.cover}
  progress(61,'正在铺设道路与水岸')
  cumulus.wrapS=T.RepeatWrapping
  const weather=makeClimate(scene,renderer,noise,compact,cumulus)
- const surfaces=furnish(root,weather,ground,renderer,scene,compact)
+ if(aggregate){aggregate.anisotropy=4;stone.anisotropy=4;stone.colorSpace=T.SRGBColorSpace}
+ const polish=finish(renderer,weather)
+ const postAllowed=!compact&&!new URLSearchParams(location.search).has('flat')&&renderer.capabilities.maxSamples>=2
+ let actual={calls:0,triangles:0}
+ const surfaces=furnish(root,weather,ground,renderer,scene,compact,aggregate,stone)
  await new Promise(requestAnimationFrame)
- const trees=plantForest(scene,site.trees.filter(p=>p[3]!==2&&p[3]<4),weather.U,compact)
- const specimens=plantSpecimens(scene,site.trees,plants,weather.U,compact)
+ const trees=meta?[]:plantForest(scene,site.trees.filter(p=>p[3]!==2&&p[3]<4),weather.U,compact)
+ const specimens=meta?plantNursery(scene,site.trees,plants,weather.U,compact):plantSpecimens(scene,site.trees,plants,weather.U,compact)
  plantBeds(scene,site.cover,weather.U,compact)
- const meadow=lawn(scene,weather.U,compact)
+ const meadow=meta?()=>{}:lawn(scene,weather.U,compact)
  const flakes=addParticles(scene,weather.U,compact)
- const lamps=lightPoints(scene,site.lights,weather.U,site.lanterns)
+ const lamps=lightPoints(scene,site.lights,weather.U,site.lanterns,model.lights)
  progress(81,'正在准备光影与植被')
  let frames=0,seconds=0,total=0,fps=0,slow=0
  function render(dt,time,mode,force=false) {
     weather.update(dt,time,camera,force)
     flakes.visible=Math.max(weather.state.rain,weather.state.snow,weather.state.spring,mode==='ride'?weather.state.autumn:0)>.016
     lamps.visible=weather.state.night>.016||weather.state.dusk>.016
-    specimens.select(camera)
+    model.select?.(camera,opt.tier)
+    specimens.select(camera,false,opt.tier)
     meadow(camera,opt.tier)
     surfaces.update(camera,opt.tier,total++,mode,force)
-    renderer.render(scene,camera)
+    if(postAllowed&&opt.tier===2&&mode!=='panorama')actual=polish.render(scene,camera)
+    else {
+       polish.release();renderer.render(scene,camera)
+       actual=renderer.info.render
+    }
     frames++;seconds+=dt
     if(seconds>2.15){
        fps=frames/seconds
@@ -134,7 +151,8 @@ export async function makeRenderer(site,progress){
     cube.rotation.y=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ').y
     const old=renderer.getRenderTarget()
     surfaces.update(camera,0,total,'panorama')
-    specimens.select(camera,true)
+    model.select?.(camera,opt.tier,true)
+    specimens.select(camera,true,opt.tier)
     cube.update(renderer,scene)
     const out=new T.WebGLRenderTarget(width,height,{depthBuffer:false})
     const flat=new T.Scene(),orth=new T.OrthographicCamera(-1,1,1,-1,0,1)
@@ -159,6 +177,6 @@ export async function makeRenderer(site,progress){
     target.dispose();out.dispose();plane.dispose();shader.dispose()
     return tmp
  }
- return {scene,renderer,camera,weather,render,quality,resize,compact,panorama,
-   stats:()=>({fps,tier:opt.tier,frames:total,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixels:[canvas.width,canvas.height],trees:site.trees.length,treeBatches:trees.length+specimens.count})}
+ return {scene,renderer,camera,weather,render,quality,resize,compact,panorama,meta,
+   stats:()=>({fps,tier:opt.tier,frames:total,draws:actual.calls,triangles:actual.triangles,pixels:[canvas.width,canvas.height],trees:site.trees.length,treeBatches:trees.length+specimens.count})}
 }

@@ -3,7 +3,7 @@ export function enableOffline(node){
   if(window.CAMPUS.offline){node.textContent='离线单文件 · 含配乐，可直接打开';return}
   node.textContent='未启用网页离线缓存，可下载单文件'
   if(!('serviceWorker' in navigator)||!isSecureContext)return
-  const root=new URL(window.CAMPUS.ride?'../':'./',location.href)
+  const root=new URL(window.CAMPUS.ride||window.CAMPUS.detail?'../':'./',location.href)
   const worker=new URL('sw.js',root)
   const managed=()=>navigator.serviceWorker.controller?.scriptURL===worker.href
   const status=()=>{
@@ -16,7 +16,7 @@ export function enableOffline(node){
          node.dataset.ready='true'
        }
     }
-    navigator.serviceWorker.controller.postMessage('version',[channel.port2])
+    navigator.serviceWorker.controller.postMessage(window.CAMPUS.detail?'detail':'version',[channel.port2])
   }
   navigator.serviceWorker.addEventListener('controllerchange',status)
   status()

@@ -72,7 +72,7 @@ export function setupMap(site,places,action) {
  function path(c,p,width){
     if(!p)return
     c.beginPath()
-    for(const [x,z] of p)c.lineTo(x,z)
+    for(const [x,z,cut] of p)cut?c.moveTo(x,z):c.lineTo(x,z)
     c.lineWidth=width*1.9;c.strokeStyle='#ffffffcc';c.stroke()
     c.lineWidth=width;c.strokeStyle='#e46543';c.stroke()
  }
@@ -144,7 +144,7 @@ export function setupMap(site,places,action) {
        const button=document.createElement('button')
        if(p.id===active)button.classList.add('active')
        button.dataset.spot=p.id
-       button.innerHTML='<span class="num">'+String(places.indexOf(p)+1).padStart(2,'0')+'</span><span><strong>'+p.name+'</strong><small>'+p.description+'</small></span>'+icon('right')
+       button.innerHTML='<span class="num">'+(p.v08?p.id:String(places.filter(q=>!q.v08).indexOf(p)+1).padStart(2,'0'))+'</span><span><strong>'+p.name+'</strong><small>'+p.description+'</small></span>'+icon('right')
        button.onclick=()=>{pop.close();action('spot',p)}
        list.append(button)
     }

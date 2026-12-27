@@ -256,3 +256,27 @@ body.clean .mapSource{pointer-events:none}
 .offlineState small[data-ready]{color:#107062}
 .offlineState a{color:#166962;font-weight:600;flex-shrink:0}
 #skyPanel{max-height:calc(100dvh - 116px);overflow:auto;overscroll-behavior:contain}
+
+#edition{display:inline-flex;gap:8px;align-items:center;height:46px;padding:0 16px;border-radius:30px;text-decoration:none;color:#fff;font-size:14px;font-weight:560;background:rgba(17,40,53,.68);white-space:nowrap}
+#edition svg,.build-link a{color:var(--fresh)}
+#edition:hover{background-color:#285266}
+.build-link a{font-weight:600;text-decoration:none}
+@media(max-width:820px),(pointer:coarse){
+ #edition{height:40px;padding:0 11px;gap:5px;font-size:12px}
+}
+@media(max-width:620px){
+ #edition{height:38px;padding:0 10px}
+ #edition svg{display:none}
+ #home small{font-size:8.5px}
+}
+@media(max-width:419px){
+ #home small{display:none}
+ #home{min-height:38px}
+}
+@media(max-width:367px){
+ .identity{display:none}
+ .tools{gap:4px}
+ #home b{font-size:16px}
+ #weather{padding:0 8px}
+ #edition{padding:0 8px}
+}
