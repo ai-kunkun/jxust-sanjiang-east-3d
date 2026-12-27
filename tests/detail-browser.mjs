@@ -42,6 +42,26 @@ async function run(name,width,height,mobile=false,offline=false){
     return {ms:Math.round(now-start),rendered:s.frames-first,actualFPS:+((s.frames-first)*1000/(now-start)).toFixed(2),...s}
   },offline?1350:5700)
   console.log('Frame sample',name,JSON.stringify(timings))
+  const sphere=await page.evaluate(async()=>{
+    const jpg=await tour.pano()
+    const im=new Image()
+    im.src=jpg
+    await im.decode()
+    const w=im.width,h=im.height,canvas=document.createElement('canvas')
+    canvas.width=w;canvas.height=h
+    const g=canvas.getContext('2d',{willReadFrequently:true})
+    g.drawImage(im,0,0)
+    function deviation(left,top,right,bottom){
+      const a=g.getImageData(left*w,top*h,(right-left)*w,(bottom-top)*h).data
+      let sum=0,square=0
+      for(let i=1;i<a.length;i+=4){sum+=a[i];square+=a[i]**2}
+      return Math.sqrt(4*square/a.length-(4*sum/a.length)**2)
+    }
+    return {w,h,shore:deviation(.495,.518,.545,.546),down:deviation(.487,.706,.515,.793)}
+  })
+  console.log('Panorama',name,sphere)
+  assert.equal(sphere.w,sphere.h*2)
+  assert.ok(sphere.w>=2048&&sphere.shore>8&&sphere.down<21)
   await tap('#mini')
   assert.equal(await page.locator('#placeList button').count(),124)
   await page.fill('#search','C07')
@@ -58,7 +78,14 @@ async function run(name,width,height,mobile=false,offline=false){
   if(!mobile){
     const z=(await state()).p[2]
     await page.keyboard.down('w')
-    await page.waitForFunction(z=>tour.get().p[2]<z-.65,z)
+    try{
+       await page.waitForFunction(z=>tour.get().p[2]<z-.65,z)
+    }catch(e){
+       const info=await page.evaluate(()=>({focus:document.activeElement?.outerHTML.slice(0,110),hidden:document.hidden,
+        dialog:document.querySelector('dialog[open]')?.id,p:tour.get().p,fps:tour.get().perf.fps,mode:tour.get().mode}))
+       console.log('Walk check',z,info,errors)
+       throw e
+    }
     await page.keyboard.up('w')
     await page.keyboard.press('f');await wait('mode','fly')
   }
@@ -89,7 +116,7 @@ async function run(name,width,height,mobile=false,offline=false){
   await page.waitForFunction(()=>tour.get().musicTime>.1)
   await tap('#sound')
   assert.deepEqual(errors,[])
-  results.push({name,gl,loadTime,timings,names,errors})
+  results.push({name,gl,loadTime,timings,sphere,names,errors})
   console.log('PASS',name)
   await context.close()
 }

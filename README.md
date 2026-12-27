@@ -8,7 +8,16 @@
 
 在赣州，从客家大道边的校名石出发，走过冶金广场和中华冶金文化长廊，去图书馆旁看水面倒影。再往北是大学生公园、梅园和北华门。打开地图可以去两侧的学院楼、宿舍、食堂、体育馆、标准田径场和赣南实验室。
 
-非官方外景重建。用公开资料和人工标定估算建筑轮廓、相对高度与视点。没有室内全景、现场测绘或校方竣工数据。细部和季节景象含艺术处理，不能用作实地导航。详见[资料、尺度与估算](SOURCES.md)。
+非官方外景重建。精细版使用项目方提供的东园 V08 建筑网格和原相机，结合照片校正局部细节。轻量版按公开资料和人工标定估算建筑轮廓、相对高度与视点。没有室内全景、现场测绘或校方竣工数据。细部和季节景象含艺术处理，不能用作实地导航。详见[资料、尺度与估算](SOURCES.md)。
+
+## 从精细版检查建筑
+
+先看[湖畔晚霞](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#sunset)、[东草坪](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#lawn)和[冶金广场](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#plaza)三个近似实拍角度。也可以乘坐[水岸短线](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/?line=lake#ride)，从低处观察步道、桥洞和岸线。
+
+- **本地打开**　下载[离线包](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/JXUST-East-Offline.zip)，解压并双击 `index.html`。需有 WebGL 2，断网可用。用[静态站点包](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/JXUST-East-Website.zip)可以自行托管。
+- **继续建模**　[精细版 Blender 工程](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/Sanjiang-East-HD.blend)含可编辑的建筑、植物实例、相机、灯光和带关键帧的四季列车。[轻量版](models/Sanjiang-East.blend)和[两套工程的生成脚本](models)均随源码提供。
+- **核对资料**　[建筑实拍索引](docs/建筑实拍索引.md)收录校方和设计单位的资料链接。[验证记录](docs/验证.md)说明画面、碰撞、运镜和流量的检查方法。
+- **复用开发提示词**　东园版有[可编辑文本](docs/东园漫游-开发提示词.md)和[六页图文 PDF](docs/东园漫游-开发提示词.pdf)。图像来自本项目的浏览器渲染，点击可直达机位。
 
 ## 选择场景
 
@@ -47,14 +56,15 @@ npm start
 
 打开 [本地校园](http://127.0.0.1:4180/)、[本地精细版](http://127.0.0.1:4180/detail/) 或 [本地过山车](http://127.0.0.1:4180/coaster/)。开发服务器也支持 GitHub Pages 项目子路径。修改源码或模型后，重新执行 `npm run build` 并刷新。
 
+- `npm run package` 依次构建网站、离线版本，在 `.tmp/release` 输出两份 ZIP。可用 `OUT` 指定打包目录。
 - `npm run offline` 将模型、纹理、音乐、程序和许可证内嵌为 `offline/east.html`、`offline/detail.html` 和 `offline/coaster.html`。各自可独立双击打开，使用系统浏览器，无需本地服务器。
 - `npm test` 检查模型完整性、地标落点、碰撞、桥梁、台阶、线路净空和季节曲线。
-- 安装 Chrome 后运行 `node tests/browser.mjs --offline`、`node tests/cache.mjs` 和 `node tests/detail-browser.mjs --offline`。最后一项需要另一个终端先运行 `npm start`。可用 `CHROME` 指定浏览器路径，`TOUR_URL` 指定待验证网站根路径并保留末尾斜杠。
+- 在一个终端运行 `npm start`。安装 Chrome 后在另一个终端运行 `node tests/browser.mjs --offline`、`node tests/cache.mjs` 和 `node tests/detail-browser.mjs --offline`。可用 `CHROME` 指定浏览器路径，`TOUR_URL` 指定待验证网站根路径并保留末尾斜杠。
 - `npm run build` 生成可部署的 `dist/`。发布时保留相对路径及 `.nojekyll`。本仓库使用 `main` 保存源文件，`gh-pages` 根目录保存生成的网站。
 
 ## 3D 工程
 
-精细版采用 V08 建筑、乔木和相机的压缩衍生数据。完整转换流程、通行网格、材质来源和机位约定见[精细版制作说明](docs/V08.md)。
+精细版采用 V08 建筑、乔木和相机的压缩衍生数据。使用 `npm run rail` 和 `models/reference/rebuild.py` 即可从本仓库重建精细版工程。环境、转换流程、通行网格、材质来源和机位约定见[精细版制作说明](docs/V08.md)。
 
 轻量版使用 Blender 4.5 打开 [Sanjiang-East.blend](models/Sanjiang-East.blend)。按区域和用途组织集合，可编辑网格、材质、光照、关联植被和校准相机。米制坐标的原点位于图书馆中心。Web 端使用 [east.glb](models/east.glb) 的压缩副本，由 Three.js 批量实例化树木与灌木，并绘制季节、湖面反射和轨道。
 

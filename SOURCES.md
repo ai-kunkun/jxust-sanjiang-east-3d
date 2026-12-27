@@ -29,7 +29,7 @@
 - 图书馆中心取 WGS84 经度 114.75879656、纬度 25.79623374。用局部平面近似，经纬度每度分别按 100270 和 110777 米换算。以 28.73° 校轴旋转对齐道路。Three.js 为 X 向校园东、Y 向上、Z 向南阳门，Blender 为 (X, −Z, Y)。地图中的北箭头表示地理北。
 - 较有把握的是总体分区、道路关系、宿舍数量、主要建筑的相对位置、图书馆方形轮廓与圆形中庭、体育馆的檐缘配色、南门至图书馆的视线。57 个建筑体量中部分是同一建筑的两翼和连廊，不等于 57 栋独立楼。
 - 轻量版中等把握的是图书馆约 106.7 × 104.4 × 35.65 米、体育馆约 105 × 65 × 32.6 米、文山楼和阅道楼约 30 米。结合开源平面轮廓、可辨楼层、标准跑道和多机位比例反推。小数用于保持模型一致，不代表测量精度。宿舍按六层，楼体约 22 米。桥面标高由通航外形与通行坡度推估。
-- V08 的图书馆顶部标高约 40 米，印纹约 17 米，轻量版印纹约 11 米。台基与高度基准、植栽密度、环岛和湖岸在两套模型中有差异。V08 保留原有几何比例。对照照片时请使用轻量版的 [秋照](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#plaza)、[草坪](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#lawn)、[晚霞](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#sunset) 三个近似同角度视点。实拍相机的精确位置、焦距和拍摄时刻未知。
+- V08 的图书馆顶部标高约 40 米，印纹约 17 米，轻量版印纹约 11 米。台基与高度基准、植栽密度、环岛和湖岸在两套模型中有差异。V08 基本保留原有楼体和雕塑的比例，另用 `models/reference/photo_details.py` 调整阅道楼西门石材与门厅、东侧草坪地形和植物，并补上水岸路灯。精细版的[广场](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#plaza)、[草地](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#lawn)、[晚霞](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#sunset)使用 `data/alignment.json` 的近似机位。另可切到轻量版的 [秋照](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#plaza)、[草坪](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#lawn)、[晚霞](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#sunset) 三个近似同角度视点。实拍相机的精确位置、焦距和拍摄时刻未知。
 - 不确定项包括门窗数量、实际标高、艺术中心、北门、梅园及赣南实验室局部体量、冶金女神形态、文化长廊浮雕、校名字形、植物品种、局部步道与停车点。门楼、住宅远景、地形、门牌、桥梁、水位和车模均有简化，真实树木逐年生长，照片也不在同一天拍摄。地面采用平面基准，未使用激光点云或 DEM。建筑内部未建模。
 - 校园之外为环境示意。上犹江中心线取自 OSM，河宽为视觉估算。北部临江大道和校外干道主要取自开源路网。夜灯、雪景、行车路线与运镜是体验设计。
 

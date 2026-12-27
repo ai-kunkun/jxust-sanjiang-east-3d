@@ -5,7 +5,8 @@ windows and street furniture carry one geometry and affine placements in metres.
 No external libraries, bitmaps or personally identifiable paths are serialized.
 """
 from pathlib import Path
-from math import sin,cos,atan,pi,sqrt,degrees
+from math import atan,sqrt,degrees
+from photo_details import additional,remove_hung_canopy,restore_lawn
 import json,struct,gzip,collections,argparse,hashlib
 import numpy as np
 
@@ -113,16 +114,36 @@ def pack(temp,idx,source,destination):
     rows=json.loads(idx.read_text())
     plants=json.loads((temp/'plants.json').read_text())
     trees,beds=vegetation(plants)
+    restore_lawn(trees,beds)
     route=json.loads((source/'Flight/route.json').read_text())
     info={'cameras':camera_angles(rows['cams']),'trees':trees,'cover':beds,
           'shots':[[f['title'],f['lens'],f['season'],f['start'],f['count']] for f in route['shots']],
           'fps':route['fps'],'trajectory':[[round(v,4) for v in a] for a in route['frames']]}
     meshes=[]
     body=bytearray()
-    for d in sorted(meta['meshes'],key=lambda it:it['id']):
-        data=np.load(temp/('mesh-%s.npz'%d['id']))
-        p=data['p'];f=data['f'];k=data['k'];poses=data['poses']
+    rows=sorted(meta['meshes'],key=lambda it:it['id'])
+    rows.extend({**cfg,'build':fn} for cfg,fn in additional())
+    for d in rows:
+        if 'build' in d:
+            p,f,k,poses=d['build']()
+        else:
+            with np.load(temp/('mesh-%s.npz'%d['id'])) as data:
+                p=data['p'];f=data['f'];k=data['k'];poses=data['poses']
         local=d['name']
+        # Offset coplanar waterproofing from its concrete backing. At some
+        # junctions a straight ribbon ends directly under the ring-road arc.
+        # Two to four millimetres prevent Cycles self-shadow and WebGL flicker.
+        if local.startswith('悯农堂 | 外廊'):
+            for j,tag in enumerate(d['ids']):
+                if tag.startswith('85 '):p[np.unique(f[k==j]),2]+=.003
+        if local.startswith('金缘大道 •'):
+            lengths=np.ptp(p[f,:2],axis=1)
+            for axis in (0,1):
+                ribbon=np.max(lengths,axis=1)>98
+                mask=ribbon & (np.argmax(lengths,axis=1)==axis) & (p[f,2].max(1)<.266)
+                p[np.unique(f[mask]),2]-=.002*(axis+1)
+        if local.startswith('阅道楼 | 幕墙连廊'):
+            f,k=remove_hung_canopy(p,f,k,d['ids'])
         if '双层分水岭' in local or '连续山脊' in local:p,f,k=ridgelines(local,p,f,k)
         # Use two elevations for street props and work near ground, not the literal
         # reflective tops of the thick terrain or opaque underwater mesh.

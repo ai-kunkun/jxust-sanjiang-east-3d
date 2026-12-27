@@ -128,3 +128,36 @@ for(const key of ['main','lake'])test('V08 rail clearance over buildings, trees 
     assert.ok(G.free(p.x,p.y,p.z))
   }
 })
+
+test('Lakeside photo fit, path lamp and added architectural details',()=>{
+  const match=JSON.parse(read('data/alignment.json'))
+  const view=match.sunset
+  const c=new T.PerspectiveCamera(view.fov,1460/642,.075,4800)
+  c.position.fromArray(view.p)
+  c.lookAt(...view.target)
+  c.rotateZ(view.roll)
+  c.updateMatrixWorld()
+  const pixels=point=>{
+    const v=new T.Vector3(...point).project(c)
+    return [730*(1+v.x),321*(1-v.y)]
+  }
+  // Approximate points picked in the real photo. They constrain framing,
+  // not the absolute geographic or surveying accuracy of the model.
+  const sample=[
+    [[-53.26,39.22,52.19],436,182],[[53.26,39.22,52.19],948,42],
+    [[53.26,39.22,-52.19],1333,174],[[0,15.394,49.2],645,301],[[49.2,15.394,0],1166,303]]
+  for(const [i,[p,x,y]] of sample.entries()){
+    const [u,v]=pixels(p)
+    assert.ok(Math.hypot(u-x,v-y)<(i<3?3.5:9))
+  }
+  const bulb=A.lights.find(([x,y,z])=>x>99&&x<101&&y>8&&z>115&&z<117)
+  assert.ok(bulb)
+  const [u,v]=pixels(bulb)
+  assert.ok(Math.hypot(u-964,v-212)<5)
+  assert.equal(G.free(bulb[0],1.5,bulb[2]),false)
+  assert.ok(G.height(208,128)>1.2)
+  assert.ok(A.batches.some(b=>b.obj.name.includes('石门廊与内门')))
+  for(const {p:[x,y,z]} of Object.values(match)){
+    assert.ok(G.free(x,y,z))
+  }
+})

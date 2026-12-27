@@ -7,6 +7,11 @@
   "license": "MIT",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "package": "npm run build && npm run offline && node scripts/package.mjs",
+    "stills": "node scripts/stills.mjs",
+    "panoramas": "node scripts/panoramas.mjs",
+    "capture": "node scripts/capture.mjs",
+    "rail": "node scripts/export-ride.mjs",
     "survey": "node scripts/survey.mjs",
     "shade": "node scripts/shade.mjs",
     "start": "node scripts/serve.mjs",

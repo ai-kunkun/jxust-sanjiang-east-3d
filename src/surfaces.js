@@ -187,6 +187,7 @@ if(reach<57.9){
   float u=abs(p.z)>abs(p.x)?p.x:p.z;
   float glow=max(uNight,smoothstep(.48,.97,uDusk));
   float lower=smoothstep(3.2,4.,p.y)*(1.-smoothstep(21.72,22.07,p.y));
+  float sunlit=(1.-glow)*(1.-uDusk*.72)*(1.-uRain*.36);
   float occlusion=1.-smoothstep(40.,53.,reach);
   ao*=1.-occlusion*(lower*.61+.13);
   if(kind==14.&&lower>.03){
@@ -194,6 +195,8 @@ if(reach<57.9){
     float line=smoothstep(.7,.99,abs(sin(3.68*ray.x-1.97*ray.z)));
     diffuseColor.rgb*=mix(.38,1.2,line)*(.34+.66*abs(ray.y));
     addColor+=vec3(.07,.079,.093)*line*.47;
+    // The cylindrical silver piers pick up a wide reflection of the open lawn.
+    addColor+=vec3(.27,.271,.268)*sunlit*(.32+.81*line)*smoothstep(39.,48.,reach);
   }
   if(kind==8.&&lower>.0){
     addColor*=1.-occlusion*.76;
@@ -201,6 +204,8 @@ if(reach<57.9){
   }
   if(p.y>21.7 && p.y<36.01 && reach>48.6){
     float v=abs(p.y-28.37);
+    if(kind==22.)diffuseColor.rgb*=mix(vec3(1.),vec3(.745,.595,.594),sunlit);
+    if(kind==8.)addColor*=1.-.36*sunlit;
     float line=exp(-v*6.42);
     float under=smoothstep(21.9,22.36,p.y)*(1.-smoothstep(34.67,35.6,p.y));
     if(kind==8.||kind==22.){
@@ -208,30 +213,33 @@ if(reach<57.9){
       if(kind==22.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.086,.122,.123),glow);
       addColor*=mix(1.,.26,glow);
       float sparkle=random2(floor(vec2(u*.72,p.y*1.68)));
-      addColor+=vec3(.69,.699,.602)*(line*.51+exp(-v*.67)*.026+step(.928,sparkle)*.018*smoothstep(.66,.92,abs(sin(p.y*5.))))*glow*under;
-      if(kind==8.)addColor+=vec3(.029,.065,.086)*.38*under;
+      addColor+=vec3(.7,.72,.672)*(line*.679+exp(-v*.67)*.028+step(.917,sparkle)*.058*smoothstep(.66,.92,abs(sin(p.y*5.))))*glow*under;
+      if(kind==8.)addColor+=vec3(.022,.072,.096)*.34*under;
+      addColor+=vec3(.0,.0074,.0129)*glow*under;
     }
   }
   if(lower>.01){
     float signFace=step(abs(u),19.35)*step(12.38,p.y)*step(47.22,reach);
     float distX=mod(u+4.225,8.45)-4.225;
     float pool=exp(-(distX*distX*.114+pow(abs(p.y-21.2)*.47,2.)));
-    if(kind==13.)addColor=vec3(.126,.011,.018)*glow;
+    if(kind==13.)addColor=vec3(.151,.013,.022)*glow+vec3(.087,.006,.0034)*sunlit;
+    if(kind==17.)addColor+=vec3(.315,.311,.294)*sunlit;
+    if(kind==4.)addColor+=vec3(.091,.089,.086)*sunlit;
     vec3 warm=vec3(1.,.849,.631);
     float spot=exp(-.285*pow(abs(mod(u+4.0,8.)-4.),2.));
     float above=exp(-.91*abs(p.y-21.42));
-    addColor+=warm*glow*(pool*.28*signFace+.117*above*spot+.036*above)*(1.-smoothstep(.11,.48,norm.y));
+    addColor+=warm*glow*(pool*.39*signFace+.21*above*spot+.042*above)*(1.-smoothstep(.11,.48,norm.y));
     if(kind==14.&&reach>44.5){
       float shaft=exp(-abs(p.y-20.55)*.16);
-      addColor+=vec3(.112,.117,.113)*glow*shaft*(.24+.71*smoothstep(.66,.95,abs(sin(5.3*ns.z+2.14*ns.x))));
+      addColor+=vec3(.114,.132,.137)*glow*shaft*(.24+.71*smoothstep(.66,.95,abs(sin(5.3*ns.z+2.14*ns.x))));
     }
     if(abs(u)<7.65&&p.y<12.47&&reach>40.){
       float line=exp(-abs(p.y-10.6)*1.59);
-      addColor+=vec3(.94,.791,.54)*glow*(line*.32+.075);
+      addColor+=vec3(.88,.84,.67)*glow*(line*.55+.085);
     }
     if(kind==14.)addColor+=vec3(.092,.098,.105)*glow*lower*(.35+.46*smoothstep(6.,15.,p.y));
     if(kind==8.&&reach>41.){
-      addColor+=vec3(.004,.016,.021)*glow;
+      addColor+=vec3(.003,.022,.026)*glow;
       float blind=smoothstep(.9,.999,random2(floor(vec2(u*.84,p.y*.27))));
       addColor+=vec3(.105,.124,.118)*glow*blind;
     }
@@ -291,6 +299,12 @@ if(kind==12.) {
    float detail=moss*1.35+.35*lawn.g;
    diffuseColor.rgb*=mix(1.,.114+detail*1.27,.85*mist+.11);
    diffuseColor.rgb*=vec3(1.07,.95,.87);
+   // Blade and thatch variation at two scales, with grain at grazing angles.
+   vec3 fleck=texture2D(uNoise,plan*vec2(.181,.269)).rgb;
+   float stubble=random2(floor(plan*vec2(23.1,19.7)));
+   diffuseColor.rgb*=.77+.382*fleck.r+.087*fleck.g+.19*(stubble-.5)*mist;
+   diffuseColor.rgb+=vec3(.021,.017,.001)*smoothstep(.51,.69,coarse)*mist;
+   if(norm.y<.62)addColor+=vec3(.081,.114,.012)*(1.-uNight)*(1.-uDusk)*mist;
 } else if(kind==5.){
    float d=mineral(vec2(1.,0.),plan*.184).g;
    diffuseColor.rgb*=mix(1.,.31+1.86*d,mist*.96);
@@ -384,13 +398,38 @@ export function furnish(root,climate,ground,renderer,scene,compact,aggregate,sto
  })
  scene.add(root)
  const mirror=waterObj&&lake(waterObj,scene,climate.U,compact)
- return {materials,update(camera,quality,frame,mode,force=false){
+ return {materials,reflection(camera){
+   if(!mirror?.visible)return ()=>{}
+   // A reflected probe serves all six faces. Screen-space UVs would jump at
+   // the edges of a cube, especially between a side face and the nadir.
+   const target=new T.WebGLCubeRenderTarget(compact?256:512,{
+      type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,
+      minFilter:T.LinearFilter,generateMipmaps:false})
+   const probe=new T.CubeCamera(.08,4600,target)
+   probe.position.copy(camera.position)
+   probe.position.y=2*mirror.position.y-camera.position.y
+   const old=renderer.clippingPlanes
+   mirror.visible=false;skyFix(scene,true)
+   try{
+      renderer.clippingPlanes=[new T.Plane(new T.Vector3(0,1,0),-mirror.position.y-.003)]
+      probe.update(renderer,scene)
+   }catch(e){target.dispose();throw e}
+   finally{
+      renderer.clippingPlanes=old
+      mirror.visible=true;skyFix(scene,false)
+   }
+   mirror.material.uniforms.uLakeProbe.value=target.texture
+   mirror.userData.refresh=false
+   return ()=>{mirror.material.uniforms.uLakeProbe.value=null;target.dispose()}
+ },update(camera,quality,frame,mode,force=false){
   shared.uShadowLive.value=renderer.shadowMap.enabled?1:0
   if(mirror){
     const {x,y,z}=camera.position
-    const visible=(quality>0||(x>60&&x<165&&z>90&&z<201&&y<12))&&y<57&&x<211&&x> -369&&z<277&&z> -632&&mode!=='panorama'
+    const cube=mode==='cube'
+    const visible=(cube||quality>0||(x>60&&x<165&&z>90&&z<201&&y<12))&&y<57&&x<211&&x> -369&&z<277&&z> -632
+    mirror.material.uniforms.uCubePass.value=cube?1:0
     mirror.visible=visible;waterObj.visible=!visible
-    mirror.userData.refresh=force||frame%(quality===0?4:compact?3:2)===0||!mirror.userData.once
+    mirror.userData.refresh=cube||force||frame%(quality===0?4:compact?3:2)===0||!mirror.userData.once
   }
  }}
 }
@@ -400,12 +439,14 @@ function lake(original,scene,U,compact){
  const mirror=new Reflector(geo,{textureWidth:compact?384:1024,textureHeight:compact?248:576,multisample:0,clipBias:.005})
  mirror.position.y=surface;mirror.rotation.x=-Math.PI/2
  const m=mirror.material
- Object.assign(m.uniforms,U)
+ Object.assign(m.uniforms,U,{uCubePass:{value:0},uLakeProbe:{value:null}})
  m.vertexShader='varying vec3 vSurfacePos;\n'+m.vertexShader.replace('void main() {','void main() { vSurfacePos=(modelMatrix*vec4(position,1.)).xyz;')
  m.fragmentShader=skyUniforms+`
  varying vec3 vSurfacePos;
  varying vec4 vUv;
  uniform sampler2D tDiffuse;
+ uniform float uCubePass;
+ uniform samplerCube uLakeProbe;
  #include <common>
  #include <logdepthbuf_pars_fragment>
  void main(){
@@ -423,37 +464,53 @@ function lake(original,scene,U,compact){
    vec2 fine=texture2D(uNoise,slant*vec2(.086,.37)-vec2(0.,uTime*.072),-1.0).gb-.5;
    float riffle=lines.x*1.45+lines.y*.55+fine.y*.83+fine.x*.27;
    vec2 vertical=vec2(n.x*.0031+.0023*lines.y+.0006*ripple,riffle*.074+.006*ripple);
-   wobble=mix(wobble,vertical,uVesper);
+   wobble=mix(wobble,vertical,uVesper*(1.-uCubePass));
    vec2 q=vUv.xy/vUv.w+wobble;
    q+=vec2(n.g-.36,n.r-.46)*vec2(.0019,.012)*uVesper;
-   vec3 image=texture2D(tDiffuse,clamp(q,vec2(.001),vec2(.999))).rgb;
+   vec3 image;
+   if(uCubePass>.5){
+     vec3 dir=reflect(-v,normalize(vec3(n.x*.031,1.,n.y*.041)));
+     dir.y+=riffle*.035;
+     image=textureCube(uLakeProbe,dir).rgb;
+     if(uVesper>.01){
+       vec3 sum=image;
+       for(int j=1;j<=4;j++){
+         vec3 spread=vec3(0.,.009*float(j),0.);
+         sum+=textureCube(uLakeProbe,dir+spread).rgb+textureCube(uLakeProbe,dir-spread).rgb;
+       }
+       image=mix(image,sum*.1,.93*uVesper);
+     }
+   }else image=texture2D(tDiffuse,clamp(q,vec2(.001),vec2(.999))).rgb;
    vec3 base=mix(mix(vec3(.039,.129,.137),vec3(.031,.027,.037),uDusk),vec3(.013,.018,.041),uNight);
    float fresnel=pow(1.-clamp(v.y,.0,1.),3.);
    vec3 color=mix(base,image,.24+fresnel*.51+.15*uDusk);
-   if(uVesper>.01){
+   if(uVesper>.01 && uCubePass<.5){
      // Microfacets stretch reflected verticals into short, irregular shafts.
      // The horizontal displacement is kept small at a grazing angle.
      vec2 screen=vUv.xy/vUv.w;
      vec2 shiver=texture2D(uNoise,screen*vec2(.083,.514)+vec2(uTime*.0007,.007*uTime)).rg-.5;
      vec2 slow=texture2D(uNoise,screen*vec2(.044,.107)-vec2(.00031*uTime,.006*uTime)).rb-.5;
-     vec2 centre=screen+vec2(.0067*slow.x+.0014*shiver.x,.078*slow.y+.025*shiver.y+.019*riffle);
+     vec2 centre=screen+vec2(.0051*slow.x+.0025*shiver.x,.071*slow.y+.042*shiver.y+.028*riffle);
+     // Resolve short wavelets where the viewpoint is close to the surface.
+     vec2 wavelet=texture2D(uNoise,slant*vec2(.096,.785)-vec2(.01,.17)*uTime).gr-.5;
+     centre+=vec2(wavelet.x*.0041,wavelet.y*.058)*smoothstep(.004,.077,v.y);
      vec3 streak=vec3(0.);
      float sum=0.;
      for(int i=-5;i<=5;i++){
         float j=float(i)+.71*shiver.y+.27*shiver.x;
-        vec2 at=centre+vec2(.00168*sin(j*3.5+slow.x*14.),j*(.024+.007*shiver.x));
+        vec2 at=centre+vec2(.00168*sin(j*3.5+slow.x*14.),j*(.033+.011*shiver.x));
         float weight=1.-.079*abs(j);
         vec3 sampleColor=texture2D(tDiffuse,clamp(at,vec2(.001),vec2(.999))).rgb;
         // Keep reflected lamps bright after filtering.
-        streak+=sampleColor*(1.+.92*smoothstep(.45,1.3,sampleColor.g))*weight;
+        streak+=sampleColor*vec3(1.+.74*smoothstep(.06,.26,sampleColor.r-sampleColor.g),1.,1.)*(1.+1.04*smoothstep(.45,1.3,sampleColor.g))*weight;
         sum+=weight;
      }
      float distanceFade=smoothstep(.005,.163,v.y);
-     vec3 waterColor=vec3(.0019,.0067,.0096)+mix(image,streak/sum,.91)*vec3(.487,.569,.62);
+     vec3 waterColor=vec3(.0014,.0067,.012)+mix(image,streak/sum,.963)*vec3(.557,.657,.723);
      float sunPath=pow(max(0.,dot(normalize(-v.xz),normalize(uSun.xz))),128.);
      waterColor+=vec3(.198,.097,.048)*sunPath;
-     waterColor*=.94+.24*shiver.y+.19*slow.x+.035*riffle;
-     waterColor*=mix(1.,.71,distanceFade);
+     waterColor*=.91+.29*shiver.y+.26*slow.x+.071*riffle+.112*wavelet.x;
+     waterColor*=mix(1.,.802,distanceFade);
      color=mix(color,waterColor,uVesper);
    }
    float s=max(dot(reflect(-v,normalize(vec3(n.x*.28,1.,n.y*.3))),uSun),.0);
@@ -466,9 +523,12 @@ function lake(original,scene,U,compact){
  mirror.onBeforeRender=(...args)=>{
    if(mirror.userData.refresh){
      skyFix(scene,true)
-     update.call(mirror,...args)
-     skyFix(scene,false)
-     mirror.userData.once=true
+     try{
+        update.call(mirror,...args)
+        mirror.userData.once=true
+     }finally{
+        skyFix(scene,false)
+     }
    }
  }
  scene.add(mirror)

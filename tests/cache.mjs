@@ -27,7 +27,7 @@ const browser=await launch()
 try {
  const {page,context,errors,loadTime,gl}=await load(browser,1248,702,false,base+'?qa=1')
  const ready=()=>page.waitForFunction(()=>document.querySelector('#cacheState')?.dataset.ready==='true'&&!!window.tour,null,{timeout:60000})
- const metrics=()=>page.evaluate(()=>[...performance.getEntriesByType('navigation'),...performance.getEntriesByType('resource')].filter(r=>/^https?:/.test(r.name)).map(r=>({path:r.name.split('/').pop(),transfer:r.transferSize,encoded:r.encodedBodySize,decoded:r.decodedBodySize,sw:r.workerStart>0})))
+ const metrics=(surface=page)=>surface.evaluate(()=>[...performance.getEntriesByType('navigation'),...performance.getEntriesByType('resource')].filter(r=>/^https?:/.test(r.name)).map(r=>({path:r.name.split('/').pop(),transfer:r.transferSize,encoded:r.encodedBodySize,decoded:r.decodedBodySize,sw:r.workerStart>0})))
  await ready()
  const cold=await metrics()
  const inventory=()=>page.evaluate(async()=>{
@@ -99,8 +99,21 @@ try {
  console.log('Offline navigation, cached audio and all three entrances passed')
  assert.deepEqual(errors,[])
  const sum=(a,k)=>a.reduce((s,r)=>s+r[k],0)
- const report={base,loadTime,gl,cold,warm,extended,upgradeTransfer:sum(extended,'transfer'),coldTransfer:sum(cold,'transfer'),warmTransfer:sum(warm,'transfer'),coldDecoded:sum(cold,'decoded'),files,offline:true,rateLimited:!!server}
- console.log('Transferred',report.coldTransfer,report.warmTransfer)
+ if(server)limited=false
+ const direct=await load(browser,1280,720,false,base+'detail/?qa=1')
+ await direct.page.waitForFunction(()=>document.querySelector('#cacheState')?.dataset.ready==='true',{},{timeout:60000})
+ const hdCold=await metrics(direct.page)
+ assert.ok(hdCold.some(s=>s.path.endsWith('atelier.bin')&&s.transfer>0))
+ assert.ok(hdCold.every(s=>!s.path.endsWith('east.bin')&&!s.path.endsWith('.mp3')))
+ await direct.page.reload({waitUntil:'domcontentloaded'})
+ await direct.page.waitForFunction(()=>document.querySelector('#cacheState')?.dataset.ready==='true'&&!!window.tour,null,{timeout:60000})
+ const hdWarm=await metrics(direct.page)
+ assert.ok(hdWarm.every(r=>!r.path.endsWith('.bin')||r.transfer===0))
+ assert.deepEqual(direct.errors,[])
+ await direct.context.close()
+ const report={base,loadTime,gl,cold,warm,extended,hdCold,hdWarm,detailLoadTime:direct.loadTime,
+  detailColdTransfer:sum(hdCold,'transfer'),detailWarmTransfer:sum(hdWarm,'transfer'),coldTransfer:sum(cold,'transfer'),warmTransfer:sum(warm,'transfer'),coldDecoded:sum(cold,'decoded'),files,offline:true,rateLimited:!!server}
+ console.log('Transferred light (cold, warm), V08 (cold, warm)',report.coldTransfer,report.warmTransfer,report.detailColdTransfer,report.detailWarmTransfer)
  await writeFile(resolve(to,'cache.json'),JSON.stringify(report,null,2))
 } finally {
  await browser.close()

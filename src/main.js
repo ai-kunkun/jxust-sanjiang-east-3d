@@ -4,6 +4,7 @@ import site from '../data/world.json'
 import mainPlaces from '../data/places.json'
 import routes from '../data/routes.json'
 import cameras from '../data/cameras.json'
+import alignment from '../data/alignment.json'
 import { icons,icon,setIcon } from './icons.js'
 import { vantagePoints,originalFlight } from './atelier.js'
 import { survey } from './survey.js'
@@ -59,8 +60,7 @@ async function start(){
       square:{p:[0,2.1,266],at:[0,228],target:[0,8.85,228]},
       library:{p:[.5,2.075,105],target:[0,17.43,36]},
       lake:{p:[127,1.975,154],target:[-32,12,10]},
-      sunset:{p:[125.892,1.56,151.716],kind:'air'},
-      lawn:{p:[181,1.75,124],at:[181,124],target:[0,44.4,-1.61],fov:37.65,roll:-.026},
+      ...alignment,
       gate:{p:[.2,2.06,440],target:[.2,10,344],weather:'day'},
     }
     for(const spot of places)if(refined[spot.id])Object.assign(spot,refined[spot.id])
@@ -381,7 +381,9 @@ async function start(){
  window.addEventListener('pointerdown',e=>{if(!e.target.closest('#skyPanel,#weather'))closeWeather()})
  for(const d of all('dialog')){
     d.querySelector('[data-close]').onclick=()=>d.close()
-    d.addEventListener('close',()=>{clear();canvas.focus();syncMusic(true)})
+    // The close event is queued until the next animation frame. Key state
+    // was reset on open. Do not drop keys pressed after the dialog closed.
+    d.addEventListener('close',()=>{if(!dialog())canvas.focus();syncMusic(true)})
     d.addEventListener('click',e=>{if(e.target===d)d.close()})
  }
  const rotate=(dx,dy)=>{

@@ -150,10 +150,19 @@ export async function makeRenderer(site,progress){
     cube.position.copy(camera.position)
     cube.rotation.y=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ').y
     const old=renderer.getRenderTarget()
-    surfaces.update(camera,0,total,'panorama')
+    surfaces.update(camera,opt.tier,total,'cube',true)
     model.select?.(camera,opt.tier,true)
     specimens.select(camera,true,opt.tier)
-    cube.update(renderer,scene)
+    let release
+    try{
+       release=surfaces.reflection(camera)
+       cube.update(renderer,scene)
+    }finally{
+       release?.()
+       surfaces.update(camera,opt.tier,total,'panorama',true)
+       model.select?.(camera,opt.tier)
+       specimens.select(camera,false,opt.tier)
+    }
     const out=new T.WebGLRenderTarget(width,height,{depthBuffer:false})
     const flat=new T.Scene(),orth=new T.OrthographicCamera(-1,1,1,-1,0,1)
     const shader=new T.ShaderMaterial({
