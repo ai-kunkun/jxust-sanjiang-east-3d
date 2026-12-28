@@ -1,6 +1,6 @@
 /* Offline fallback for this project path only. Filled at build time. */
-const revision="3cb070d1567196"
-const assets=["assets/3f789ce48-cumulus.webp","assets/bf7a58a19-noise.png","assets/e2820f629-plants.bin","assets/02eb11b4d-east.bin","assets/12f9064ce-ground.webp","assets/b98169fdf-atelier.bin","assets/5ff5456b8-survey.bin","assets/888ce2bcf-nursery.bin","assets/e855ce0cb-canopy.webp","assets/987f2dbf6-materials.webp","assets/47267bf48-inscription.webp","assets/de25d95d5-shade.webp","assets/5f1477c2e-four-seasons.mp3","assets/bc7173a76-campus.js"]
+const revision="86da8bf08925c0"
+const assets=["assets/3f789ce48-cumulus.webp","assets/bf7a58a19-noise.png","assets/e2820f629-plants.bin","assets/02eb11b4d-east.bin","assets/12f9064ce-ground.webp","assets/b98169fdf-atelier.bin","assets/5ff5456b8-survey.bin","assets/888ce2bcf-nursery.bin","assets/e855ce0cb-canopy.webp","assets/987f2dbf6-materials.webp","assets/47267bf48-inscription.webp","assets/de25d95d5-shade.webp","assets/5f1477c2e-four-seasons.mp3","assets/c1c06b320-campus.js"]
 const root=self.registration.scope
 const cachePrefix='jxust-east '+root+' '
 const cacheKey=cachePrefix+revision
