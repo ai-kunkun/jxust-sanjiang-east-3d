@@ -1,0 +1,58 @@
+{
+  "route": "ride",
+  "frames": 3600,
+  "seconds": 120,
+  "master": {
+    "file": "JXUST-Ride-4K.mp4",
+    "sha256": "2cdc45ba99c0021c01092bc3752a5175bb3efb36be52786f5b456f1f846c47ca",
+    "bytes": 572149504
+  },
+  "mp4": {
+    "width": 1920,
+    "height": 1080,
+    "video": "h264",
+    "audio": "aac",
+    "bytes": 46448078,
+    "sha256": "5bbb04f13bbae909623c13d92507843836c81e7e4ae22e878cd76276d7259c97"
+  },
+  "webm": {
+    "width": 960,
+    "height": 540,
+    "video": "vp9",
+    "audio": "opus",
+    "bytes": 13835031,
+    "sha256": "63703cace85f4776ad0253f929b87e6de5c93731f47e3a1b794cb906d116daf9"
+  },
+  "stills": [
+    {
+      "time": 0,
+      "sha256": "598ab964584962c342c1ce71bdc4ca30ba1c97c95e6bf9b8ca09bfe6ddc6dd2c",
+      "bytes": 67988
+    },
+    {
+      "time": 30,
+      "sha256": "23245119f8da87d066137e262f7e6b72451d271cf46cb572504764734a2f20f8",
+      "bytes": 53612
+    },
+    {
+      "time": 60,
+      "sha256": "2fe0c1e51384ca3fd1949c1f0586e8e939ba216b7abf771b0321507992d422f3",
+      "bytes": 33840
+    },
+    {
+      "time": 90,
+      "sha256": "ce5a02eda7a604ad484e5b9db40e6f0d8d8368d265b75804a95f0beb36d6d48b",
+      "bytes": 32108
+    },
+    {
+      "time": 116,
+      "sha256": "69f326a08a2e2816c2bb447f444cddf21389926eef098ac17bf641f1824c641a",
+      "bytes": 52828
+    }
+  ],
+  "poster": {
+    "time": 98.0,
+    "sha256": "396cb415d3f900c4a34c447353d9c9b21b86c309fdd8688422b27a55f9a240f6",
+    "bytes": 103910
+  }
+}

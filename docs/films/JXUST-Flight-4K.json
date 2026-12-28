@@ -1,0 +1,97 @@
+{
+  "scene": "02 东园航拍 · 十二镜",
+  "width": 3840,
+  "height": 2160,
+  "samples": 36,
+  "profile": "motion",
+  "panorama": false,
+  "weather": "original",
+  "engine": "CYCLES",
+  "blender": "5.3.1",
+  "source": "be0173f20ee8eabf23a3d83547defca8ddbad6ef585dbf893fe415948a7571fc",
+  "format": "JPEG",
+  "route": "flight",
+  "frames": 1800,
+  "fps": 30,
+  "duration": 60.0,
+  "camera_changes": [
+    {
+      "frame": 1,
+      "camera": "F01 | 南阳门 · 掠过校名石与旗台"
+    },
+    {
+      "frame": 151,
+      "camera": "F02 | 冶金广场 · 穿过印纹雕塑"
+    },
+    {
+      "frame": 301,
+      "camera": "F03 | 西岸 · 从桥洞贴水穿出"
+    },
+    {
+      "frame": 451,
+      "camera": "F04 | 东湖 · 沿岸绕看图书馆"
+    },
+    {
+      "frame": 601,
+      "camera": "F05 | 体育馆 · 从三实楼方向切入"
+    },
+    {
+      "frame": 721,
+      "camera": "F06 | 田径场 · 俯冲掠过绿茵场"
+    },
+    {
+      "frame": 901,
+      "camera": "F07 | 思源阁 · 东区林荫路"
+    },
+    {
+      "frame": 1051,
+      "camera": "F08 | 十栋 · 沿宿舍内院低飞"
+    },
+    {
+      "frame": 1201,
+      "camera": "F09 | 北环岛 · 绕雕塑升向教学区"
+    },
+    {
+      "frame": 1351,
+      "camera": "F10 | 厚德楼 · 智汇楼与经世楼"
+    },
+    {
+      "frame": 1501,
+      "camera": "F11 | 文化长廊 · 飞抵图书馆题字"
+    },
+    {
+      "frame": 1681,
+      "camera": "F12 | 雪霁 · 拉升回望东园"
+    }
+  ],
+  "render_worker_seconds": 23118.042,
+  "median_frame_seconds": 12.772,
+  "unique_file_hashes": 1800,
+  "adjacent_file_duplicates": [],
+  "frame_digest": "a8f1761fe9416e4c8d805c05fa7bdf41296291e71760cd67a49258f65a82f6e6",
+  "crf": 17,
+  "preset": "medium",
+  "music_sha256": "334dd3f342c7d63648dc2e82dcbee0d319b9b3dd7ada53b25fe14dca63d97592",
+  "encode_seconds": 155.874,
+  "streams": [
+    {
+      "codec_name": "h264",
+      "codec_type": "video",
+      "width": 3840,
+      "height": 2160,
+      "pix_fmt": "yuv420p",
+      "r_frame_rate": "30/1",
+      "duration": "60.000000",
+      "nb_frames": "1800"
+    },
+    {
+      "codec_name": "aac",
+      "codec_type": "audio",
+      "r_frame_rate": "0/0",
+      "duration": "60.000000",
+      "nb_frames": "2814"
+    }
+  ],
+  "sha256": "e1d58bee1ad369e976f0823aa559f2d0eb67583fba8bfe46069dfcd989f16b8e",
+  "bytes": 375541127
+}

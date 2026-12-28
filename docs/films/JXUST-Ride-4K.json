@@ -1,0 +1,53 @@
+{
+  "scene": "03 四季过山车 · 车头",
+  "width": 3840,
+  "height": 2160,
+  "samples": 36,
+  "profile": "motion",
+  "panorama": false,
+  "weather": "original",
+  "engine": "CYCLES",
+  "blender": "5.3.1",
+  "source": "be0173f20ee8eabf23a3d83547defca8ddbad6ef585dbf893fe415948a7571fc",
+  "format": "JPEG",
+  "route": "ride",
+  "frames": 3600,
+  "fps": 30,
+  "duration": 120.0,
+  "camera_changes": [
+    {
+      "frame": 1,
+      "camera": "车头 · 第一人称"
+    }
+  ],
+  "render_worker_seconds": 41388.723,
+  "median_frame_seconds": 12.455,
+  "unique_file_hashes": 3600,
+  "adjacent_file_duplicates": [],
+  "frame_digest": "9bfc226cd65b785544f92eb96cd036c0c5329f65a97770e8e05ada2496c0bc7b",
+  "crf": 17,
+  "preset": "medium",
+  "music_sha256": "334dd3f342c7d63648dc2e82dcbee0d319b9b3dd7ada53b25fe14dca63d97592",
+  "encode_seconds": 245.462,
+  "streams": [
+    {
+      "codec_name": "h264",
+      "codec_type": "video",
+      "width": 3840,
+      "height": 2160,
+      "pix_fmt": "yuv420p",
+      "r_frame_rate": "30/1",
+      "duration": "120.000000",
+      "nb_frames": "3600"
+    },
+    {
+      "codec_name": "aac",
+      "codec_type": "audio",
+      "r_frame_rate": "0/0",
+      "duration": "120.000000",
+      "nb_frames": "5626"
+    }
+  ],
+  "sha256": "2cdc45ba99c0021c01092bc3752a5175bb3efb36be52786f5b456f1f846c47ca",
+  "bytes": 572149504
+}

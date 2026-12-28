@@ -29,7 +29,7 @@ async function open(label,width,height,touch,path='',file=''){
  const offline=Boolean(file)
  const address=offline?pathToFileURL(resolve('offline',file)).href+query:base+path+query
  const {page,errors,loadTime,gl,context}=await load(session,width,height,touch,address,offline)
- page.setDefaultTimeout(process.env.SOFTWARE?60000:12000)
+ page.setDefaultTimeout(process.env.SOFTWARE?180000:12000)
  const get=()=>page.evaluate(()=>window.tour.get())
  const act=(name,v)=>page.evaluate(([n,value])=>{tour[n](value)},[name,v])
  const shot=async tag=>page.screenshot({path:join(out,label+'-'+tag+'.jpg'),quality:91})

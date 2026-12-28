@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync as read} from 'node:fs'
+import {createHash} from 'node:crypto'
 import * as T from 'three'
 import {atelier,vantagePoints,originalFlight} from '../src/atelier.js'
 import {makeTrack} from '../src/routes.js'
@@ -122,10 +123,31 @@ for(const key of ['main','lake'])test('V08 rail clearance over buildings, trees 
   const ride=makeTrack(routes[key],G)
   const first=ride.position(0),last=ride.position(1)
   nearly(first.position.distanceTo(last.position),0)
-  for(let j=0;j<4000;j++){
-    const t=j/4000,p=ride.rail.getPointAt(t)
+  for(let j=0;j<20000;j++){
+    const t=j/20000,p=ride.rail.getPointAt(t)
     assert.ok(p.y-G.maxHeight(p.x,p.z,3.4)>5.7,key+' at '+j)
     assert.ok(G.free(p.x,p.y,p.z))
+  }
+})
+
+test('Both V08 front seats retain the position and orientation of all 5,250 film frames',()=>{
+  // Hash the seven pose components captured by scripts/capture.mjs in the
+  // calibrated browser run, before the arch and facade meshes were revised.
+  const digests={
+    main:'034248357df97cdd26dad16c17bb383c6234bf80be59710db33196f54e616766',
+    lake:'d432716392681ff56fb8b30e5ec3646a0411ad6bdcd04e13dd924501605380ac'
+  }
+  for(const [id,expected] of Object.entries(digests)){
+    const ride=makeTrack(routes[id],G),frames=30*ride.seconds
+    const cam=new T.PerspectiveCamera()
+    const samples=Array.from({length:frames},(_,j)=>{
+      const p=ride.position((j+.000001)/frames)
+      cam.position.copy(p.position)
+      cam.up.copy(p.up)
+      cam.lookAt(p.position.clone().add(p.focus))
+      return [...p.position,...cam.quaternion].map(x=>+x.toFixed(7))
+    })
+    assert.equal(createHash('sha256').update(JSON.stringify(samples)).digest('hex'),expected,id+' camera clock')
   }
 })
 

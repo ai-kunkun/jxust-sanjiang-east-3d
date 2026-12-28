@@ -4,6 +4,8 @@
 
 **[湖畔精细版](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/)　[四季航拍](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#flight)　[精细版过山车](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#ride)　[离线下载](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest)**
 
+**[东园放映室](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/films/)　[飞越东园](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/films/#flight/15)　[四季环线](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/films/#ride/55.1)　[水岸短线](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/films/#lake/2.3)**
+
 **[东园影集](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/gallery/)　[湖畔昼夜对照](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/gallery/#A01/night/compare)　[南阳门雪景](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/gallery/#A05/snow)　[九处全景](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/gallery/360.html)**
 
 **[走进南阳门](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/)　[四季过山车](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/coaster/)　[一分钟航拍](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#flight)　[黄昏的图书馆](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/?weather=dusk#lake)**
@@ -17,6 +19,7 @@
 先看[湖畔晚霞](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#sunset)、[东草坪](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#lawn)和[冶金广场](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#plaza)三个近似实拍角度。也可以乘坐[水岸短线](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/?line=lake#ride)，从低处观察步道、桥洞和岸线。
 
 - **本地打开**　下载[离线包](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/JXUST-East-Offline.zip)，解压并双击 `index.html`。需有 WebGL 2，断网可用。用[静态站点包](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/JXUST-East-Website.zip)可以自行托管。
+- **从影片走进校园**　打开[放映室](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/films/)，选航拍、主环线或水岸短线。选取镜头后，点「从此刻进入 3D」会在对应相机暂停。按空格继续，按 Esc 改为自己飞行。可直接选镜头，无需先下载视频。详见[离线放映与影片复现](docs/放映室.md)。
 - **看高清静帧**　[下载完整影集](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/JXUST-East-Gallery-4K.zip)。解压后打开 `index.html`，拖动对比晴昼、黄昏、夜晚或雪景。打开 `360.html` 环视 6K 全景。纸面展示可直接使用 `hero` 文件夹的三张 PNG。详见[渲染与复现](docs/影集与服务器渲染.md)。
 - **继续建模**　[精细版 Blender 工程](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/Sanjiang-East-HD.blend)含可编辑的建筑、植物实例、相机、灯光和带关键帧的四季列车。[水岸线工程](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/Sanjiang-East-Lake.blend)可单独编辑短线。[轻量版](models/Sanjiang-East.blend)和[工程生成脚本](models)均随源码提供。
 - **核对资料**　[建筑实拍索引](docs/建筑实拍索引.md)收录校方和设计单位的资料链接。[验证记录](docs/验证.md)说明画面、碰撞、运镜和流量的检查方法。
@@ -29,6 +32,7 @@
 | [精细版](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/) | 用东园 V08 网格漫游。可在地图里搜索 67 个相机编号，例如 [A05 南阳门](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#A05)、[C05 阅道楼](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#C05)、[C07 宿舍](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#C07)、[E08 拱桥](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#E08)。按 T 播放 12 段原模型航线 |
 | [轻量版](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/) | 从南阳门步行出发，适合手机和网络较慢的环境。含 57 个地标及视点，有 [广场](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#plaza)、[图书馆草坪](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#lawn)、[水岸夕照](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#sunset) 三个按实拍调校的构图 |
 | [四季过山车](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/coaster/) | 直接登上轻量版列车。两个版本都能乘车、看全景、导出截图和接管飞行 |
+| [放映室](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/films/) | 3 部 Cycles 影片，22 个章节。网页有 540p 和 1080p 两档，4K 原片在 [Releases](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/tag/v1.2.0) 独立下载。打开离线包的 `films.html` 可选取本地 4K 原片 |
 | [影集](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/gallery/) | 70 个取景位置，181 幅外景与 9 幅全景。用「进入漫游」切换到该处的实时视角。影集里的照片对位图全部由三维模型渲染，未内嵌私有实拍 |
 
 两版独立加载。右上角可切换，点击声音图标后才加载音乐。第一次联网进入后，等操作指南显示“已缓存场景”，同一浏览器就能离线重开访问过的版本。清理站点数据或设备自动回收缓存后需要重新联网。首次就遇到限流时，可从 GitHub Releases 取得离线包。
@@ -58,11 +62,11 @@ npm run build
 npm start
 ```
 
-打开 [本地校园](http://127.0.0.1:4180/)、[本地精细版](http://127.0.0.1:4180/detail/) 或 [本地过山车](http://127.0.0.1:4180/coaster/)。开发服务器也支持 GitHub Pages 项目子路径。修改源码或模型后，重新执行 `npm run build` 并刷新。
+打开 [本地校园](http://127.0.0.1:4180/)、[本地精细版](http://127.0.0.1:4180/detail/)、[本地过山车](http://127.0.0.1:4180/coaster/) 或 [本地放映室](http://127.0.0.1:4180/films/)。开发服务器也支持 GitHub Pages 项目子路径。修改源码或模型后，重新执行 `npm run build` 并刷新。
 
 - `npm run package` 依次构建网站、离线版本，在 `.tmp/release` 输出两份 ZIP。可用 `OUT` 指定打包目录。
 - `npm run offline` 将模型、纹理、音乐、程序和许可证内嵌为 `offline/east.html`、`offline/detail.html` 和 `offline/coaster.html`。各自可独立双击打开，使用系统浏览器，无需本地服务器。
-- `npm test` 检查模型完整性、地标落点、碰撞、桥梁、台阶、线路净空和季节曲线。
+- `npm test` 检查模型完整性、地标落点、碰撞、桥梁、台阶、线路净空、季节曲线、逐帧机位、影片校验值及按需加载。
 - 在一个终端运行 `npm start`。安装 Chrome 后在另一个终端运行 `node tests/browser.mjs --offline`、`node tests/cache.mjs` 和 `node tests/detail-browser.mjs --offline`。可用 `CHROME` 指定浏览器路径，`TOUR_URL` 指定待验证网站根路径并保留末尾斜杠。
 - `npm run build` 生成可部署的 `dist/`。发布时保留相对路径及 `.nojekyll`。本仓库使用 `main` 保存源文件，`gh-pages` 根目录保存生成的网站。
 

@@ -1,0 +1,58 @@
+{
+  "route": "lake",
+  "frames": 1650,
+  "seconds": 55,
+  "master": {
+    "file": "JXUST-Lake-4K.mp4",
+    "sha256": "d1041125eeb8d3e7e808a2ec2a21a66b4693087892792ce0310735659dc81757",
+    "bytes": 277468645
+  },
+  "mp4": {
+    "width": 1920,
+    "height": 1080,
+    "video": "h264",
+    "audio": "aac",
+    "bytes": 21264721,
+    "sha256": "6f50fdfe8655919fe193f9ca0c2e8851fdc0bc425fdcf34bf00ec90ca5b419c2"
+  },
+  "webm": {
+    "width": 960,
+    "height": 540,
+    "video": "vp9",
+    "audio": "opus",
+    "bytes": 6325837,
+    "sha256": "0817ef211883f9e3ec16857625f147895b7cdadf5529c804a98a12a88d79597d"
+  },
+  "stills": [
+    {
+      "time": 0,
+      "sha256": "bd8aa3a559610201d803d87b69bc9e232f443b3b080bdba228c0cf2891b98f3c",
+      "bytes": 75238
+    },
+    {
+      "time": 14,
+      "sha256": "2a64b460fa9896d7b22e73854151b53db8a6980cb827aec83d7da40794ff0e7f",
+      "bytes": 77916
+    },
+    {
+      "time": 28,
+      "sha256": "92317154fbf14e0543db9bfaabc760647fea6945ddaa5eca0de70e271aec9bb4",
+      "bytes": 68236
+    },
+    {
+      "time": 42,
+      "sha256": "f7d1d1244e5d7057e66553a9598f404aead718a813153c31fbd2a7628186c615",
+      "bytes": 28448
+    },
+    {
+      "time": 53,
+      "sha256": "c25cd7c568f4ef3a6620c9ac32491fc215f3ed3bb518484f6087d7f1ef978beb",
+      "bytes": 49174
+    }
+  ],
+  "poster": {
+    "time": 2.3,
+    "sha256": "e38a450d27461c1eb6011f32b92cbe57294c789539caf442f25ec81e3ecf3d78",
+    "bytes": 114138
+  }
+}

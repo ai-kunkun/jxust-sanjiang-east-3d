@@ -10,12 +10,14 @@ export async function launch(){
 export async function load(browser,width=1440,height=900,touch=false,source=url+'?qa=1',offline=false){
  const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:touch,hasTouch:touch,acceptDownloads:true,offline})
  const page=await context.newPage()
+ const waitForLoad=process.env.SOFTWARE?180000:80000
+ if(process.env.SOFTWARE)page.setDefaultTimeout(120000)
  const errors=[]
  page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message.slice(0,500))})
  page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());if(errors.length<5)console.log('ERROR',m.location().url,m.text().slice(0,1400))}else if(m.type()==='warning')console.log('warn',m.text().slice(0,300))})
  const start=Date.now()
- await page.goto(source,{waitUntil:'domcontentloaded',timeout:80000})
- await page.waitForFunction(()=>window.tour||!document.getElementById('retry').hidden,null,{timeout:80000})
+ await page.goto(source,{waitUntil:'domcontentloaded',timeout:waitForLoad})
+ await page.waitForFunction(()=>window.tour||!document.getElementById('retry').hidden,null,{timeout:waitForLoad})
  if(!await page.evaluate(()=>!!window.tour))throw Error(await page.locator('#status').innerText())
  const loadTime=Date.now()-start
  await page.waitForSelector('#load',{state:'hidden'})

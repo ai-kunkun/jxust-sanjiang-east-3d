@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b191d">
+<meta name="description" content="飞越江西理工大学三江校区东园，在 4K 航拍、四季过山车与水岸短线中任选一幕，走进同一时刻的三维校园。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23162830'/%3E%3Cpath d='M5 26L15 10l7 11 5-7 8 13M6 31q8-5 14-2t14 0' fill='none' stroke='%238af3d7' stroke-width='3'/%3E%3C/svg%3E">
+<title>东园放映室 · 江西理工大学三江校区</title>
+<style>
+:root{color-scheme:dark;--bg:#0b191d;--deep:#061013;--sea:#b1f5e4;--muted:#a3bcbe;--ink:#f1f9f8;--line:#ffffff20;--gold:#f4cc8e;--width:min(94vw,1660px);--font:"Songti SC","STSong","Noto Serif CJK SC",serif;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+h1,h2,h3,p{margin:0}
+button,a,select{font:inherit;color:inherit;background:none;padding:0;cursor:pointer;text-decoration:none;border:0;touch-action:manipulation}
+button:hover,a:hover{color:var(--sea)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+header{border-bottom:1px solid var(--line)}
+header>div,main,footer{width:var(--width);margin:auto}
+header>div,nav,.brand,.top,.bar,.controls,.status,footer,.formats,.small,.chapterTop{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+header>div{padding-top:env(safe-area-inset-top);min-height:max(74px,calc(env(safe-area-inset-top) + 60px))}
+.brand{gap:12px}.brand svg{color:var(--sea);width:41px;height:38px}
+.brand b{display:block;font:600 23px/1.28 var(--font);letter-spacing:.07em}
+.brand small{display:block;margin-top:2px;color:var(--muted);font-size:11px;letter-spacing:.13em}
+nav{font-size:14px;gap:26px}
+nav a,.action,.share,.entry,.down,.tag,#start,.sheet>a{display:inline-flex;align-items:center;gap:8px;justify-content:center}
+nav a{min-height:40px}
+main{padding:clamp(20px,2.1vw,34px) 0}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,414px);grid-template-areas:"player aside" "note aside";align-items:start;column-gap:clamp(22px,2.4vw,44px);row-gap:21px}
+#player{grid-area:player;position:relative;background:var(--deep);overflow:hidden;border-radius:16px;aspect-ratio:16/9;width:100%;isolation:isolate}
+video,#poster,#cover{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#cover{color:white;display:grid;place-items:center;background:#11252b}
+#cover:focus-visible{outline-offset:-4px}
+#cover:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#08161cb8,transparent 25%,#06121808 73%,#08141830)}
+#start{position:relative;z-index:1;width:clamp(58px,6vw,95px);aspect-ratio:1;box-shadow:0 8px 50px #05171947;border-radius:50%;background:#f6ffffec;color:#0d322e;transition:transform .25s,background .25s}
+#start svg{fill:currentColor;stroke-width:1;width:39%;height:39%;margin-left:6%}
+#cover:hover #start{background:var(--sea);transform:scale(1.06)}
+#slate{position:absolute;inset:auto 3.1% 5%;display:flex;justify-content:space-between;align-items:center;gap:.85em;z-index:1;color:white;font-size:14px;letter-spacing:.05em;text-shadow:0 1px 4px #0009}
+#slate time,#clock,.duration{font:500 14px/1.3 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{gap:10px}
+.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--gold)}
+aside{grid-area:aside;min-width:0}
+.top{align-items:baseline}
+.top h2,.chapterTop h2{font:600 21px/1.4 var(--font);letter-spacing:.07em}
+.top small,.chapterTop small{color:var(--muted);font-size:13px}
+#list{display:grid;margin:15px 0 24px;gap:8px}
+.choice{display:grid;grid-template-columns:41% minmax(0,1fr);padding:9px;align-items:center;text-align:left;gap:15px;border:1px solid transparent;border-radius:12px;background:#102226}
+.choice[aria-pressed=true]{background:#1a3639;border-color:#72cdb5a6}
+.choice:hover{background:#20383b}
+.choice img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:7px;background:var(--deep)}
+.choice b{font-size:17px;display:block;letter-spacing:.03em;font-weight:550}
+.choice .duration{display:block;color:var(--muted);margin-top:7px;font-size:12px}
+.choice[aria-pressed=true] b{color:var(--sea)}
+.sheet{border-block:1px solid var(--line);padding:18px 0}
+.sheet h3{font-size:14px;letter-spacing:.05em;font-weight:500}
+.formats{gap:10px;margin:12px 0}
+.formats button{display:block;font-size:14px;font-weight:550;border:1px solid var(--line);border-radius:10px;flex:1;padding:11px 3px;background:#102227}
+.formats button[aria-pressed=true]{background:#1a3639;border-color:#72cdb5a6;color:var(--sea)}
+.formats button span{display:block;font:12px/1.4 var(--mono);margin-top:4px;font-weight:400;color:var(--muted)}
+.sheet p{font-size:12px;color:var(--muted);line-height:1.8}
+.sheet>a{margin-top:12px;background:#14292d;border-radius:9px;min-height:42px;width:100%;font-size:14px}
+#weight{color:var(--muted);font:12px/1.35 var(--mono)}
+#note{grid-area:note;align-self:start}
+.status{justify-content:flex-start;gap:12px;font-size:13px;color:var(--muted)}
+#section{color:var(--gold)}
+#clock{font-size:13px}
+.bar{margin-top:7px;align-items:center;flex-wrap:wrap}
+h1{font:600 clamp(29px,3vw,46px)/1.3 var(--font);letter-spacing:.06em}
+#about{margin-top:12px;font-size:15px;color:#c4d4d7;max-width:49em;line-height:1.9}
+.controls{gap:12px}
+.entry,.share{min-height:43px;padding:0 19px;border-radius:30px;font-size:14px;white-space:nowrap}
+.entry{background:var(--sea);color:#0a2828;font-weight:600}
+.entry:hover{background:#ddfff6;color:#052124}
+.share{border:1px solid var(--line)}
+#message{margin-top:12px;color:var(--gold);font-size:14px}
+#copyURL{padding:6px 10px;border:1px solid var(--line);border-radius:4px;width:100%;margin-top:10px;font-size:16px}
+#marks{margin-top:29px;border-top:1px solid var(--line);padding-top:22px}
+#chapters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-top:16px}
+#chapters.short{grid-template-columns:repeat(5,minmax(0,1fr))}
+#chapters button{position:relative;display:block;font-size:14px;text-align:left;border-radius:8px;background:#13262a;padding:13px 15px;white-space:nowrap;border-top:2px solid transparent}
+#chapters button:hover{background:#1c3539}
+#chapters button[aria-current=true]{background:#1b373a;color:var(--sea);border-top-color:var(--sea)}
+#chapters time{display:block;font:12px/1.3 var(--mono);color:var(--muted);margin-bottom:.4em}
+footer{padding:20px 0 max(26px,env(safe-area-inset-bottom));border-top:1px solid var(--line);color:var(--muted);font-size:12px;flex-wrap:wrap}
+footer .small{justify-content:flex-start;gap:14px;flex-wrap:wrap}
+@media(max-width:1100px){
+ #layout{grid-template-columns:minmax(0,1fr) 284px;column-gap:20px;row-gap:16px}
+ .choice{gap:10px;padding:7px}.choice b{font-size:15px}.choice .duration{margin-top:4px}
+ .bar{gap:12px}.controls{gap:8px}.entry,.share{padding:0 14px;font-size:13px}.sheet{padding:13px 0}#list{margin:10px 0 17px}
+}
+@media(max-width:855px){
+ :root{--width:min(92vw,720px)}
+ header>div{min-height:67px}.brand b{font-size:19px}.brand small{display:none}.brand svg{width:32px;height:31px}
+ nav{gap:14px;font-size:13px}
+ #layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"player" "note" "aside"}
+ #player{border-radius:12px}
+ aside{display:flex;flex-direction:column}
+ .sheet{order:-1;padding:14px 0;margin:2px 0 22px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}
+ .sheet h3{display:none}.sheet p{grid-column:1/-1}
+ .sheet>a{grid-column:2;grid-row:1;margin:0;padding:8px 15px;border-radius:11px;flex-direction:column;gap:3px;align-self:stretch}
+ .sheet>a svg{display:none}
+ .formats{margin:0}.formats button{min-height:59px}
+ #list{display:flex;margin:12px 0 0}.choice{flex:1;display:block;min-width:0;padding:6px}
+ .choice b{font-size:14px;margin-top:3px}.choice .duration{font-size:11px;margin:5px 0 3px}
+ .choice img{border-radius:6px}
+ #chapters,#chapters.short{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #marks{margin-top:20px}
+ #about{font-size:14px;line-height:1.7;margin-top:8px}
+ #slate{font-size:13px}
+}
+@media(max-width:550px){
+ .brand{gap:7px}.brand b{font-size:18px}header>div{min-height:60px}nav{gap:14px}nav svg{display:none}
+ main{padding:14px 0 22px}.status,#clock{font-size:12px}.status{gap:8px}
+ #slate,#slate time{font-size:11px}#start{width:53px}
+ .bar{margin-top:8px;gap:12px}.controls{width:100%;justify-content:flex-start}.entry,.share{min-height:40px;padding:0 14px}
+ .share{order:1}.sheet{gap:7px}.sheet>a{font-size:13px;padding:8px}.sheet #weight{font-size:11px}
+ .formats{gap:7px}.formats button{font-size:13px;padding:8px 4px}
+ .formats button span{font-size:11px}
+ #list{gap:5px}.choice .duration{font-size:10px}.choice b{font-size:13px;letter-spacing:0}
+ .top h2,.chapterTop h2{font-size:19px}.top small,.chapterTop small{font-size:12px}
+ #chapters{gap:6px}#chapters button{padding:11px 8px;font-size:13px}#chapters time{font-size:11px}
+ footer{display:block;line-height:1.85}footer .small{margin-top:6px}
+}
+@media(max-width:365px){.choice .duration small{display:none}.choice{padding:4px}.choice b{font-size:12px}.entry,.share{padding:0 10px}.brand svg{width:25px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div>
+<div class="brand">
+<svg viewBox="0 0 52 44" aria-hidden="true"><path d="M3 29 16.5 7l9 14L32 10l15 21" stroke="#fff" stroke-width="3.7"/><circle cx="42" cy="7.5" r="4" fill="#ffcd88" stroke="none"/><path d="M3 36q10-8 23-3.8t23-3.5M5 42q9-6 20-3t20-2" stroke-width="3"/></svg>
+<div><b>东园放映室</b><small>江西理工大学 · 三江校区</small></div>
+</div>
+<nav><a href="../gallery/"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="M4 17l5-5 3 3 3-4 6 6"/></svg>影集</a><a href="../detail/">实时漫游 <span aria-hidden="true">↗</span></a></nav>
+</div></header>
+<main>
+<div id="layout">
+<div id="player">
+ <video id="video" controls playsinline preload="none" hidden aria-label="东园影片"></video>
+ <button id="cover" aria-label="播放影片">
+  <img id="poster" alt="">
+  <span id="start"><svg viewBox="0 0 24 24"><path d="M5 3.7q0-1.2 1.2-.5l14.1 8.1q1.2.7 0 1.4L6.2 20.8Q5 21.5 5 20.3Z"/></svg></span>
+  <span id="slate"><span class="tag" id="begin"></span><time id="duration"></time></span>
+ </button>
+</div>
+<div id="note">
+ <div class="status"><span id="section"></span><span id="clock"></span></div>
+ <div class="bar"><h1 id="title"></h1>
+   <div class="controls">
+    <button id="share" class="share"><svg viewBox="0 0 24 24"><path d="M8 9l-3 3a5 5 0 0 0 7 7l3-3m1-1 3-3a5 5 0 1 0-7-7L9 8m-1 8 8-8"/></svg>复制时刻</button>
+    <a class="entry" id="live" href="../detail/">从此刻进入 3D <svg viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+   </div>
+ </div>
+ <p id="about"></p>
+ <p id="message" role="status" hidden></p><input id="copyURL" type="text" aria-label="可复制的时刻链接" readonly hidden>
+</div>
+<aside>
+ <div class="top"><h2>选片</h2><small id="total"></small></div>
+ <div id="list" role="group" aria-label="选择影片"></div>
+ <div class="sheet">
+  <h3>播放画质</h3>
+  <input type="file" id="pick" accept=".mp4,video/mp4" multiple hidden>
+  <div class="formats" id="fileControls" hidden><button id="choose" aria-controls="pick">选择本地影片<span>4K · MP4</span></button></div>
+  <div class="formats" role="group" aria-label="播放画质">
+   <button data-mode="webm">省流 540p<span></span></button>
+   <button data-mode="mp4">高清 1080p<span></span></button>
+  </div>
+  <p id="traffic">点击播放后才加载视频。上方标出整片大小，移动网络可选择省流版。</p>
+  <a class="down" id="download" rel="noopener" target="_blank"><svg viewBox="0 0 24 24"><path d="M4 15v4q0 1 2 1h12q2 0 2-1v-4M12 3v12m-5-5 5 5 5-5"/></svg>下载 4K<span id="weight"></span></a>
+ </div>
+</aside>
+</div>
+<section id="marks"><div class="chapterTop"><h2>镜头目录</h2><small>选中镜头，再点播放</small></div>
+<div id="chapters" aria-label="镜头目录"></div></section>
+<noscript>开启 JavaScript 以使用镜头目录，或访问 <a href="https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest">完整下载</a>。</noscript>
+</main>
+<footer><p>原创配乐《三江四时》　·　非官方三维重建，植被、光线和季节变化含模拟。</p>
+<div class="small"><a href="https://github.com/ai-kunkun/jxust-sanjiang-east-3d">开源工程 ↗</a><a href="https://www.openstreetmap.org/copyright">地图数据 © OpenStreetMap 贡献者</a></div></footer>
+<script>
+const films=/*FILMS*/[]
+const local=/*LOCAL*/null
+const online='https://ai-kunkun.github.io/jxust-sanjiang-east-3d/films/'
+const localFiles=new Map()
+const stillURL=name=>local?local.images[name]:name
+const byId=id=>document.getElementById(id)
+const video=byId('video'),cover=byId('cover')
+const controls=Array.from(document.querySelectorAll('[data-mode]'))
+if(local){
+ const links=document.querySelectorAll('header nav a')
+ links[0].href=local.home
+ links[0].textContent='返回首页'
+ links[1].href=local.tour
+ document.querySelector('.sheet h3').textContent='离线放映'
+ document.querySelector('.formats[role]').hidden=true
+ byId('fileControls').hidden=false
+ byId('traffic').textContent='将下载的 4K 原片放到本页同一文件夹，保留原名即可播放。也可以选择本地原片，不会上传。只看镜头或进入 3D 无需影片。'
+}
+const can={
+ uhd:!!video.canPlayType('video/mp4'),
+ mp4:!!video.canPlayType('video/mp4; codecs="avc1.640029, mp4a.40.2"'),
+ webm:!!video.canPlayType('video/webm; codecs="vp9, opus"')
+}
+const economy=matchMedia('(max-width:600px)').matches||navigator.connection?.saveData
+let mode=local?'uhd':can.webm&&(economy||!can.mp4)?'webm':'mp4'
+let current=null,selection=0,opened=false,generation=0,active=-1,pending=false
+const timestamp=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s)%60).padStart(2,'0')
+const size=n=>(n/1e6).toFixed(1)+' MB'
+const clamp=t=>Math.min(current.length-1/30,Math.max(0,Number.isFinite(t)?t:0))
+const at=()=>clamp(opened&&!pending?video.currentTime:selection)
+const hash=t=>'#'+current.id+(t>0?'/'+Number(t.toFixed(2)):'')
+function bookmark(t){
+  try{history.replaceState(null,'',hash(t))}catch{}
+}
+function message(t=''){
+ byId('message').hidden=!t
+ byId('message').textContent=t
+ byId('copyURL').hidden=true
+}
+function updateLive(){
+ const dest=new URL((local?local.tour:'../detail/')+current.live,location.href)
+ if(local)dest.searchParams.set('viewer',local.desk?'desk':'local')
+ dest.searchParams.set('t',at().toFixed(2))
+ byId('live').href=dest.href
+}
+function clock(){
+ const t=at()
+ const chapter=current.chapters.reduce((i,[start],index)=>start<=t+.001?index:i,0)
+ if(chapter!==active){
+   active=chapter
+   Array.from(byId('chapters').children).forEach((b,i)=>b.setAttribute('aria-current',String(i===active)))
+   byId('section').textContent=current.part+'　/　'+current.chapters[active][1]
+ }
+ byId('clock').textContent=timestamp(video.ended&&opened&&!pending?current.length:t)+' / '+timestamp(current.length)
+ byId('begin').textContent=t>0?'从 '+timestamp(t)+' 播放  ·  '+size(current[mode]):'播放 · '+size(current[mode])
+ cover.setAttribute('aria-label',byId('begin').textContent+' '+current.title)
+ updateLive()
+}
+function quality(){
+ for(const button of controls){
+   const k=button.dataset.mode
+   button.disabled=!can[k]
+   button.setAttribute('aria-pressed',String(k===mode))
+   button.querySelector('span').textContent=can[k]?size(current[k]):'设备不支持'
+ }
+ if(!can[mode])message('当前浏览器无法解码影片。可下载 4K 文件，或从当前时刻进入实时漫游。')
+}
+function stop(){
+ generation++
+ video.pause()
+ pending=opened=false
+ video.onloadedmetadata=video.onerror=null
+ if(video.hasAttribute('src')){video.removeAttribute('src');video.load()}
+ video.hidden=true;cover.hidden=false
+}
+function begin(autoplay=true){
+ if(!can[mode]){quality();return}
+ const t=at()
+ stop()
+ message()
+ selection=t
+ const token=generation
+ pending=opened=true
+ video.hidden=false;cover.hidden=true
+ video.onloadedmetadata=()=>{
+   if(token!==generation)return
+   pending=false
+   video.currentTime=clamp(selection)
+   clock()
+ }
+ video.onerror=()=>{
+   if(token!==generation)return
+   if(!pending)selection=clamp(video.currentTime)
+   stop();clock()
+   message(local?'未能播放 '+current.master+'，请用「选择本地影片」打开原片，或点击「从此刻进入 3D」。':'视频读取失败。请检查网络或换一种画质重试，也可以进入 3D 漫游。')
+ }
+ video.src=local?(localFiles.get(current.id)||current.master):current.id+'.'+mode
+ video.preload='metadata'
+ if(autoplay){
+   video.play().catch(err=>{
+     if(token!==generation||err.name==='AbortError')return
+     message('请点击播放器内的播放键，或切换画质重试。')
+   })
+ }else video.load()
+}
+function showCue(){
+ const img=byId('poster')
+ const still=current.id+'-'+String(active).padStart(2,'0')+'.webp'
+ if(img.getAttribute('src')!==stillURL(still))img.src=stillURL(still)
+}
+function seek(t){
+ selection=clamp(t)
+ if(opened&&!pending)video.currentTime=selection
+ clock()
+ if(!opened)showCue()
+ bookmark(selection)
+}
+function choose(movie,t=0){
+ stop();message();current=movie;active=-1
+ selection=clamp(t)
+ byId('poster').src=stillURL(movie.id+'.webp')
+ byId('title').textContent=movie.title
+ video.setAttribute('aria-label',movie.title+'，原创配乐《三江四时》')
+ document.title=movie.title+' · 东园放映室'+(local?' · 离线 4K':'')
+ byId('duration').textContent=timestamp(movie.length)
+ byId('about').textContent=movie.about
+ byId('weight').textContent=size(movie.uhd)
+ byId('download').href='https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/download/v1.2.0/'+movie.master
+ Array.from(byId('list').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(films[i]===movie)))
+ const box=byId('chapters')
+ box.replaceChildren()
+ box.classList.toggle('short',movie.chapters.length<=5)
+ for(const [time,title] of movie.chapters){
+   const b=document.createElement('button'),mark=document.createElement('time')
+   mark.textContent=timestamp(time)
+   b.append(mark,title)
+   b.onclick=()=>{seek(time);reveal()}
+   box.append(b)
+ }
+ quality();clock();bookmark(selection)
+ if(selection>0)showCue()
+}
+function reveal(){
+ const target=byId('player')
+ if(target.getBoundingClientRect().top<-22)target.scrollIntoView({block:'start'})
+}
+function readHash(){
+ const [key,pos]=location.hash.slice(1).split('/')
+ const movie=films.find(f=>f.id===key)||films[0]
+ choose(movie,Number(pos)||0)
+}
+for(const item of films){
+ const button=document.createElement('button')
+ button.className='choice'
+ const img=new Image();img.src=stillURL(item.id+'.webp');img.alt=''
+ const text=document.createElement('div'),b=document.createElement('b'),meta=document.createElement('span')
+ b.textContent=item.title
+ meta.className='duration';meta.textContent=timestamp(item.length)
+ const tag=document.createElement('small');tag.textContent='　'+item.name
+ meta.append(tag);text.append(b,meta);button.append(img,text)
+ button.onclick=()=>{if(item!==current)choose(item);reveal()}
+ byId('list').append(button)
+}
+byId('total').textContent=films.length+' 部　·　'+timestamp(films.reduce((n,f)=>n+f.length,0))
+for(const b of controls)b.onclick=()=>{
+ const next=b.dataset.mode
+ if(next===mode||!can[next])return
+ mode=next
+ const resume=!video.paused
+ quality();clock()
+ if(opened)begin(resume)
+}
+if(local){
+ byId('choose').onclick=()=>byId('pick').click()
+ byId('pick').onchange=e=>{
+   const added=[]
+   for(const file of e.target.files){
+     const movie=films.find(f=>file.size===f.uhd)
+     if(!movie)continue
+     if(localFiles.has(movie.id))URL.revokeObjectURL(localFiles.get(movie.id))
+     localFiles.set(movie.id,URL.createObjectURL(file))
+     added.push(movie)
+   }
+   e.target.value=''
+   if(!added.length){
+     message('文件大小与本版 4K 原片不符，请选择下载的航拍、主环线或水岸短线 MP4。')
+     return
+   }
+   const keep=added.includes(current)
+   choose(keep?current:added[0],keep?at():0)
+   message('已选中 '+added.map(m=>m.title).join('、')+'，点击播放。')
+   reveal()
+ }
+}
+cover.onclick=()=>begin()
+for(const event of ['timeupdate','seeked','ended'])video.addEventListener(event,()=>{if(opened&&!pending)clock()})
+byId('live').addEventListener('pointerdown',updateLive)
+byId('live').addEventListener('click',()=>{updateLive();bookmark(at());video.pause()})
+byId('share').onclick=async()=>{
+ const t=at();bookmark(t)
+ const url=new URL(hash(t),local||location.protocol==='file:'?online:location.href)
+ try{
+   await navigator.clipboard.writeText(url.href)
+   message('已复制「'+current.title+'」'+timestamp(t)+' 的链接')
+ }catch{
+   message('选中并复制下方链接')
+   const field=byId('copyURL')
+   field.hidden=false;field.value=url.href;field.focus();field.select()
+ }
+}
+window.addEventListener('hashchange',readHash)
+window.addEventListener('pagehide',()=>video.pause())
+readHash()
+</script>
+</body>
+</html>

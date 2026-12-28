@@ -2,6 +2,24 @@
 // Terrain is stored in 2.5 cm steps. Occupied flight cells use 64 one-metre
 // vertical slices per column. More than seven million columns share a dictionary.
 import {inflate} from './atelier.js'
+import profiles from '../data/rail-profiles.json' with {type:'json'}
+
+// The compact sequence records the terrain envelope used to lay each
+// filmed track. Walking, support bases and clearance tests always
+// use the latest collision field.
+function railProfile(cfg,steps){
+ const profile=profiles.routes?.find(q=>q.steps===steps&&JSON.stringify(q.track)===JSON.stringify(cfg.track))
+ if(!profile)return null
+ const heights=new Uint8Array(steps)
+ let next=0
+ for(const [count,h] of profile.runs){
+    if(!Number.isInteger(count)||count<1||!Number.isInteger(h)||h<0||h>255)throw Error('Invalid track sample')
+    heights.fill(h,next,next+count)
+    next+=count
+ }
+ if(next!==steps)throw Error('Incomplete track profile')
+ return heights
+}
 function walkable(v){return v>0&&v<253}
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 export async function survey(src){
@@ -105,5 +123,5 @@ export async function survey(src){
     }
     return fly?p.y:(h??.12)+1.65
  }
- return {height,safe,free,move,floor:height,water,maxHeight}
+ return {height,safe,free,move,floor:height,water,maxHeight,railProfile}
 }

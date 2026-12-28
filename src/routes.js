@@ -12,13 +12,20 @@ function sample(arr,x){
   return mix(arr[j],arr[Math.min(j+1,arr.length-1)],k-j)
 }
 
-export function makeTrack(cfg,physics){
+export function sampleCentreline(cfg){
   const path=spline(cfg.track,true)
   path.arcLengthDivisions=3600
   const steps=Math.ceil(path.getLength()/1.6)
-  const points=Array.from({length:steps},(_,i)=>path.getPointAt(i/steps))
-  // Fit an envelope above roofs and crowns without sharp changes of gradient.
-  const floor=points.map(p=>physics.maxHeight(p.x,p.z,4.2)+6.6)
+  return Array.from({length:steps},(_,i)=>path.getPointAt(i/steps))
+}
+
+export function makeTrack(cfg,physics){
+  const points=sampleCentreline(cfg),steps=points.length
+  // Film and WebGL must use the same profile. Re-sampling only a few taller
+  // parapets changes the spline's arc length and hence timing around the loop.
+  // Uncalibrated routes and the lightweight tour still fit the current terrain.
+  const profile=physics.railProfile?.(cfg,steps)
+  const floor=points.map((p,i)=>(profile?profile[i]:physics.maxHeight(p.x,p.z,4.2))+6.6)
   for(let i=0;i<steps;i++){
     const p=points[i]
     for(let j=-91;j<=91;j++)p.y=Math.max(p.y,floor[(steps+i+j)%steps]-.011*j*j)

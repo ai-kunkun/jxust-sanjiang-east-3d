@@ -1,0 +1,93 @@
+{
+  "route": "flight",
+  "frames": 1800,
+  "seconds": 60,
+  "master": {
+    "file": "JXUST-Flight-4K.mp4",
+    "sha256": "e1d58bee1ad369e976f0823aa559f2d0eb67583fba8bfe46069dfcd989f16b8e",
+    "bytes": 375541127
+  },
+  "mp4": {
+    "width": 1920,
+    "height": 1080,
+    "video": "h264",
+    "audio": "aac",
+    "bytes": 23173702,
+    "sha256": "ee58746e7f021581a562f0a17947c86519b0b11de25b04f1baf418bcb74f38ed"
+  },
+  "webm": {
+    "width": 960,
+    "height": 540,
+    "video": "vp9",
+    "audio": "opus",
+    "bytes": 6854072,
+    "sha256": "585d3b94fe6be0807863e32e038df0a622f35844ae9f226040600aabf1f38885"
+  },
+  "stills": [
+    {
+      "time": 0,
+      "sha256": "ce037bea7211d6e46433b888147fa63fab07d947b5467c29e784d844ffb078fc",
+      "bytes": 64184
+    },
+    {
+      "time": 5,
+      "sha256": "55e1f4cd10070102044467f934d6c4f0a58e046afe24baacdab0a9c3eba9a4b2",
+      "bytes": 66454
+    },
+    {
+      "time": 10,
+      "sha256": "d0d9c4597882f3bbf0c9178b53ea92799f1c14275459bf2b41e7fc040ac365f0",
+      "bytes": 112204
+    },
+    {
+      "time": 15,
+      "sha256": "8c9e01a3a097eb40cb2734a1acee5a91d5f4608946655ee1198c3d2c83b13b62",
+      "bytes": 90326
+    },
+    {
+      "time": 20,
+      "sha256": "4a2e9f7f9105fb3985e951b87f0248449320cf0a1ccb6ca7eefe919a20af4a08",
+      "bytes": 92594
+    },
+    {
+      "time": 24,
+      "sha256": "bf6cb9a4a3c220143b1ff9dd026abb38b84c6cb2cb476858fd6c20b9e48170f7",
+      "bytes": 124284
+    },
+    {
+      "time": 30,
+      "sha256": "d52df748fdf00abaa9a3df7a58a076f12dcd2e7e186dcd7ecdee4ea69979c44c",
+      "bytes": 128878
+    },
+    {
+      "time": 35,
+      "sha256": "7a9c1898d399b435aad306e158fb4210aeea5e9d79807759e4df91d6569f0034",
+      "bytes": 89712
+    },
+    {
+      "time": 40,
+      "sha256": "510e2c3d207a4f9d6848260ab45a29a574d5268e04f45dd8589dfd03c76e96eb",
+      "bytes": 80802
+    },
+    {
+      "time": 45,
+      "sha256": "4ec8ca427a40602d793f797e6421f583f70da99b3b0d80b05059f278dc2f7ad9",
+      "bytes": 91274
+    },
+    {
+      "time": 50,
+      "sha256": "cd4e08c3333b27ef3cfda9eac87b81e1dd5a8e7cba53a2b920a0c4d4f35ecad8",
+      "bytes": 87410
+    },
+    {
+      "time": 56,
+      "sha256": "a53033201b84fb6d942f6c582651cdb89c74b6de6591a052c457c34b45f385e6",
+      "bytes": 118174
+    }
+  ],
+  "poster": {
+    "time": 17.3,
+    "sha256": "a777ae98b84e198a7fee087b61236679915779c1b7586e95cb88bc01bdf5cb60",
+    "bytes": 165640
+  }
+}

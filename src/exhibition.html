@@ -166,6 +166,11 @@ body.clean header,body.clean #shelf,body.clean #hint{display:none}
  body.clean #stage{height:100svh;height:100dvh}
 }
 @media(max-height:715px){#annotation{display:none}.steps{padding-block:11px}.title{padding-block:12px}}
+@media(max-width:715px),(max-height:615px) and (min-aspect-ratio:6/5){
+ #cinema span,#archive span{display:none}
+ #cinema,#archive,#tour{padding-inline:5px;min-width:31px}
+}
+@media(max-width:359px){header .row{gap:2px}header .brand svg{width:22px}header .pill{padding-inline:9px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
@@ -178,7 +183,8 @@ body.clean header,body.clean #shelf,body.clean #hint{display:none}
  </div>
  <nav class="row">
   <a id="tour" href="360.html" class="flat" aria-label="浏览 360 度全景"><svg viewBox="0 0 24 24"><path d="M2 10v7q10 7 20 0v-7M2 10q10 7 20 0M2 10q0-5 10-5t10 5M12 11v6"/></svg><span>全景</span></a>
-  <a id="archive" class="flat" href="https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest" target="_blank" rel="noopener" title="4K 离线图集与源工程">下载 4K</a>
+  <a id="cinema" class="flat" href="../films/" aria-label="在线放映室" title="航拍与两条四季过山车影片" hidden><svg viewBox="0 0 24 24"><rect x="2" y="4.5" rx="3" width="20" height="15"/><path d="M10 9l5 3-5 3Z"/></svg><span>放映室</span></a>
+  <a id="archive" class="flat" href="https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest" target="_blank" rel="noopener" title="4K 离线图集与源工程" aria-label="下载 4K 影集与工程"><svg viewBox="0 0 24 24"><path d="M4 15v4q0 1 2 1h12q2 0 2-1v-4M12 3v12m-5-5 5 5 5-5"/></svg><span>下载 4K</span></a>
   <a id="live" class="pill">进入漫游<svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
  </nav>
 </header>
@@ -446,6 +452,7 @@ $('close').onclick=()=>catalog.close()
 catalog.onclick=e=>{if(e.target===catalog&&(!catalog.contains(document.elementFromPoint(e.clientX,e.clientY))||
  Math.abs(e.clientX-innerWidth/2)>catalog.clientWidth/2||Math.abs(e.clientY-innerHeight/2)>catalog.clientHeight/2))catalog.close()}
 $('count').textContent=shots.length+' 个机位 · '+photoCount+' 张图'
+$('cinema').hidden=offline
 if(offline){$('archive').hidden=true;$('live').title='联网进入实时三维场景'}
 $('prev').onclick=()=>load(index-1)
 $('next').onclick=()=>load(index+1)

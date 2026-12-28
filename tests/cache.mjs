@@ -100,6 +100,8 @@ try {
  assert.deepEqual(errors,[])
  const sum=(a,k)=>a.reduce((s,r)=>s+r[k],0)
  if(server)limited=false
+ // Measure a clean profile without a background tab consuming GPU memory.
+ await context.close()
  const direct=await load(browser,1280,720,false,base+'detail/?qa=1')
  await direct.page.waitForFunction(()=>document.querySelector('#cacheState')?.dataset.ready==='true',{},{timeout:60000})
  const hdCold=await metrics(direct.page)

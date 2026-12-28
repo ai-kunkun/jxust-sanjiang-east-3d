@@ -36,6 +36,7 @@ function fail(error){
  progress(100,'未能进入校园 · '+error.message)
  $('retry').hidden=false
  $('galleryFallback').hidden=false
+ $('filmFallback').hidden=false
 }
 const asTime=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(Math.floor(n%60)).padStart(2,'0')
 function save(blob,name){
@@ -198,10 +199,15 @@ async function start(){
     $('placeLabel').textContent=p.v08?'精细版 · '+p.id:'当前地标'
     $('place').title=p.description+' · 打开地图'
  }
- function setUrl(target){
+ function setUrl(target,clearTime=false){
     if(window.CAMPUS.offline)return
     try{
       const url=new URL(location.href)
+      if(clearTime||url.hash!=='#'+target)url.searchParams.delete('t')
+      if(target==='ride'){
+        if(lineId==='lake')url.searchParams.set('line','lake')
+        else url.searchParams.delete('line')
+      }
       url.hash=target
       history.replaceState(null,'',url)
     }catch{}
@@ -222,6 +228,7 @@ async function start(){
     $('player').hidden=!playerMode()
     $('weather').disabled=playerMode()
     if(playerMode())playUI()
+    currentFilm($('cinema'))
     if(mode!=='walk'||time>7)$('tips').classList.add('fade')
     closeWeather()
  }
@@ -328,6 +335,7 @@ async function start(){
  function mapAction(type,value){
     if(type==='line'){
        setupLine(value);travelPose(0);weather.update(0,time,camera,true);syncMusic(true)
+       if(mode==='ride')setUrl('ride',true)
        const v=camera.getWorldDirection(new T.Vector3())
        map.preview(camera.position.x,camera.position.z,Math.atan2(v.x,-v.z),camera.position.y)
        return
@@ -468,7 +476,21 @@ async function start(){
    $('show').hidden=!on
    clear()
  }
- function showHelp(){clear();closeWeather();$('manual').showModal();syncMusic()}
+ function currentFilm(film){
+   // Only link clocks that share the V08 tracks. The lightweight flight has its own path.
+   const timed=playerMode()&&(meta||mode==='ride')
+   const key=mode==='flight'?'flight':lineId==='lake'?'lake':'ride'
+   const seconds=mode==='flight'?flight.seconds:ride?.seconds
+   film.hash=timed?key+'/'+(clock*seconds).toFixed(2):''
+ }
+ for(const event of ['pointerdown','focus','click','auxclick','contextmenu']){
+   $('cinema').addEventListener(event,()=>currentFilm($('cinema')))
+ }
+ function showHelp(){
+   clear();closeWeather()
+   currentFilm($('watch'))
+   $('manual').showModal();syncMusic()
+ }
  async function fullScreen(){
    if(document.fullscreenElement){await document.exitFullscreen();return}
    try{
@@ -645,6 +667,22 @@ async function start(){
  chooseWeather(Object.hasOwn(presets,params.get('weather'))?params.get('weather'):'day',true)
  if(params.get('line')==='lake')lineId='lake'
  setFromHash()
+ // Reopen a film frame using the same continuous clock as the Blender camera.
+ if(location.protocol==='file:'&&['desk','local'].includes(params.get('viewer'))){
+    const link=$('watch')
+    link.href=params.get('viewer')==='desk'?'../../东园放映室.html':'films.html'
+    link.textContent='离线放映室 ↗'
+ }
+ const cue=Number(params.get('t'))
+ const fromFilm=playerMode()&&params.get('t')?.trim()&&Number.isFinite(cue)&&cue>=0
+ if(fromFilm){
+    const duration=mode==='flight'?flight.seconds:ride.seconds
+    paused=true
+    travelPose(Math.min(cue,duration-1/30)/duration)
+    currentFilm($('cinema'))
+    weather.update(0,time,camera,true)
+    playUI()
+ }
  if(params.get('pano')==='1')setMode('panorama')
  if(params.get('clean')==='1')hideUI(true)
  if(params.get('quality')==='high'||params.get('quality')==='low'){
@@ -657,7 +695,8 @@ async function start(){
    $('load').classList.add('ready')
    setTimeout(()=>$('load').hidden=true,440)
    if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setTimeout(()=>$('tips').classList.add('fade'),9700)
-   if(mode==='ride')tell('点击声音图标，聆听原创配乐《三江四时》',3800)
+   if(fromFilm)tell('已对齐影片时刻，点播放继续',3800)
+   else if(mode==='ride')tell('点击声音图标，聆听原创配乐《三江四时》',3800)
    enableOffline($('cacheState'))
    window.dispatchEvent(new Event('campus-ready'))
  })

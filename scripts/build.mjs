@@ -1,5 +1,6 @@
 import { build } from 'esbuild'
 import { exhibition } from './exhibition.mjs'
+import { cinema } from './cinema.mjs'
 import { mkdir,readFile,writeFile,copyFile,readdir,unlink } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { dirname,resolve } from 'node:path'
@@ -77,6 +78,8 @@ for (const name of ['east','coaster','detail']){
     .replaceAll('__GALLERY_URL__',offline?'https://ai-kunkun.github.io/jxust-sanjiang-east-3d/gallery/':prefix+'gallery/')
     .replaceAll('__GALLERY_LINK__',offline?'影集（联网）':'东园影集')
     .replaceAll('__GALLERY_HIDDEN__',offline?'hidden':'')
+    .replaceAll('__FILMS_URL__',offline?'https://ai-kunkun.github.io/jxust-sanjiang-east-3d/films/':prefix+'films/')
+    .replaceAll('__FILMS_TEXT__',offline?'放映室（联网）':'进入放映室')
     .replaceAll('__SWITCH_URL__',offline?(detail?'east.html':'detail.html'):(detail?'../':prefix+'detail/'))
     .replaceAll('__SWITCH_TEXT__',detail?'轻量版':'精细版')
     .replace('__EDITION__',detail?'精细版 · V08':'轻量版')
@@ -84,4 +87,8 @@ for (const name of ['east','coaster','detail']){
   await writeFile(path,html)
   console.log(path,Buffer.byteLength(html),'bytes')
 }
-if(!offline)await exhibition('dist/gallery')
+if(!offline){
+ await exhibition('dist/gallery')
+ const selected=process.argv.filter(key=>key.startsWith('--film=')).map(key=>key.slice(7))
+ await cinema('dist/films',selected.length?selected:undefined)
+}

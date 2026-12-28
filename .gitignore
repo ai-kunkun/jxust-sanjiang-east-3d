@@ -17,3 +17,4 @@ test-results/
 .venv-v08/
 .venv-hd/
 .ruff_cache/
+assets/films/*.source
