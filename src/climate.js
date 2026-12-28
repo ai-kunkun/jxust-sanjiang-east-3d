@@ -62,8 +62,8 @@ vec3 skyColor(vec3 d, float detailed) {
    vec2 w=vec2(atan(d.x,-d.z)*.31831+.634,h*3.41);
    float trail=texture2D(uNoise,w+uTime*.00064).r-.5;
    vec3 tint=mix(vec3(.742,.632,.548),vec3(.53,.571,.581),smoothstep(.01,.32,h));
-   tint+=vec3(.158,.134,.132)*trail;
-   tint+=vec3(1.,.53,.226)*(.088*pow(sd,18.)+.183*pow(sd,133.)+.374*pow(sd,508.));
+   tint+=vec3(.17,.149,.139)*trail;
+   tint+=vec3(1.,.53,.226)*(.043*pow(sd,18.)+.151*pow(sd,133.)+.312*pow(sd,508.));
    tint+=vec3(.87,.7,.48)*(smoothstep(.99968,.99994,sd)*.816+.315*pow(sd,2214.));
    color=mix(color,tint,uVesper*.984);
  }
@@ -133,13 +133,15 @@ export function makeClimate(scene,renderer,noise,compact,cumulus) {
     scene.fog.color.copy(U.uHorizon.value)
     // Aerial views rise above the ground mist. Retain seasonal contrast across the whole site.
     const air=smooth((camera.position.y-20)/300)
-    scene.fog.density=(.00069+.00083*S+.00105*R-.00009*N-.00031*V)*(1-air*.704)
+    scene.fog.density=(.00069+.00083*S+.00105*R-.00009*N-.00031*V)*(1-air*.704-.108*smooth((camera.position.y-490)/830))
     mix(fill.color,0xe0eeff,0xffdece,0xf0f7ff,0xc5def8,0x718ac3)
     mix(fill.groundColor,0xe7d2bd,0xf0a785,0xd3e6fb,0x9aacb2,0x666a9c)
     fill.intensity=1.55-.65*D+.29*S-.68*N-.16*R
     mix(sun.color,0xffefd3,0xff9754,0xfffaff,0xdde6ee,0x9fbfff)
     sun.intensity=(2.67-1.66*D)*(1-N*.78)*(1-.82*R)*(1-S*.62)
-    sun.color.lerp(sColor.set(0xffce9b),amber)
+    sun.color.lerp(sColor.set(0xffd5a9),amber)
+    sun.intensity+=.742*amber
+    fill.intensity+=.366*amber
     fill.color.lerp(sColor.set(0xadbbcd),V)
     fill.groundColor.lerp(sColor.set(0x848997),V)
     fill.intensity*=1.-.33*V

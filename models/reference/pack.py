@@ -6,6 +6,8 @@ No external libraries, bitmaps or personally identifiable paths are serialized.
 """
 from pathlib import Path
 from math import atan,sqrt,degrees
+import planting
+import courtyard
 from photo_details import additional,remove_hung_canopy,restore_lawn
 import json,struct,gzip,collections,argparse,hashlib
 import numpy as np
@@ -122,7 +124,8 @@ def pack(temp,idx,source,destination):
     meshes=[]
     body=bytearray()
     rows=sorted(meta['meshes'],key=lambda it:it['id'])
-    rows.extend({**cfg,'build':fn} for cfg,fn in additional())
+    skyline=courtyard.skyline(temp,rows)
+    rows.extend({**cfg,'build':fn} for cfg,fn in additional()+planting.rows(trees)+courtyard.rows())
     for d in rows:
         if 'build' in d:
             p,f,k,poses=d['build']()
@@ -130,6 +133,7 @@ def pack(temp,idx,source,destination):
             with np.load(temp/('mesh-%s.npz'%d['id'])) as data:
                 p=data['p'];f=data['f'];k=data['k'];poses=data['poses']
         local=d['name']
+        if d.get('id') in skyline:poses=skyline[d['id']]
         # Offset coplanar waterproofing from its concrete backing. At some
         # junctions a straight ribbon ends directly under the ring-road arc.
         # Two to four millimetres prevent Cycles self-shadow and WebGL flicker.
@@ -142,6 +146,8 @@ def pack(temp,idx,source,destination):
                 ribbon=np.max(lengths,axis=1)>98
                 mask=ribbon & (np.argmax(lengths,axis=1)==axis) & (p[f,2].max(1)<.266)
                 p[np.unique(f[mask]),2]-=.002*(axis+1)
+        if local.startswith('冶金广场 | 环形分缝'):
+            f,k=planting.paving(p,f,k,d['ids'])
         if local.startswith('阅道楼 | 幕墙连廊'):
             f,k=remove_hung_canopy(p,f,k,d['ids'])
         if '双层分水岭' in local or '连续山脊' in local:p,f,k=ridgelines(local,p,f,k)
@@ -159,6 +165,7 @@ def pack(temp,idx,source,destination):
         if len(poses)==1:
             p=p@poses[0,:,:3].T+poses[0,:,3]
             poses=[]
+        courtyard.refit(local,p)
         palette_id=np.array(ids,dtype='u1')[k]
         water=np.array([d['ids'][i].startswith('09 ') for i in range(len(ids))])[k]
         for wet,mask in sections(local,d['role'],p,f,water,poses):
@@ -168,6 +175,10 @@ def pack(temp,idx,source,destination):
             vec=p[faces]
             lengths=np.linalg.norm(np.cross(vec[:,1]-vec[:,0],vec[:,2]-vec[:,0]),axis=1)
             tiers=np.where(lengths>.65,2,np.where(lengths>.059,1,0))
+            if local.startswith('校外 | 住宅单元'):
+                # Distant context preserves the shell and the front of each
+                # window. Cull the very thin side faces and balcony rails.
+                tiers=np.where(lengths>3.5,2,np.where(lengths>.65,1,0))
             order=np.argsort(-tiers,kind='stable')
             medium=int(np.sum(tiers>0)); distant=int(np.sum(tiers>1))
             faces=faces[order];mt=mt[order]

@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url'
 import {zipSync,unzipSync} from 'fflate'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
+import {exhibitionFiles} from './exhibition.mjs'
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..')
 process.chdir(root)
@@ -33,4 +34,4 @@ const refs=[...new Set(headers.join('\n').match(/[0-9a-f]{9}-[a-z0-9-]+\.(js|mp3
 assert.deepEqual(refs,assets)
 await pack('Offline','offline',['index.html','lakeside.jpg','detail.html','east.html','coaster.html'])
 await pack('Website','dist',['index.html','detail/index.html','coaster/index.html','sw.js','.nojekyll',
- ...assets.map(file=>'assets/'+file),...['license','font','three','fflate'].map(name=>'legal/'+name+'.txt')])
+ ...exhibitionFiles.map(file=>'gallery/'+file),...assets.map(file=>'assets/'+file),...['license','font','three','fflate'].map(name=>'legal/'+name+'.txt')])

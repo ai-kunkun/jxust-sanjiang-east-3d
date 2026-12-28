@@ -1,5 +1,5 @@
-// One optional full-resolution pass. Reconstruct view positions from Three's
-// logarithmic depth. Contact shading enhances small eaves, window recesses,
+// One optional full-resolution pass. Reconstruct view positions from the
+// perspective depth attachment. Contact shading enhances small eaves, window recesses,
 // branches and kerbs without baking a particular hour into the mesh.
 import * as T from 'three'
 
@@ -8,7 +8,7 @@ export function finish(renderer,weather){
  const size=new T.Vector2(),perspective=new T.Vector2()
  const material=new T.ShaderMaterial({
     depthTest:false,depthWrite:false,
-    uniforms:{...weather.U,tScene:{value:null},tDepth:{value:null},uPixels:{value:size},uScale:{value:perspective},uFar:{value:1}},
+    uniforms:{...weather.U,tScene:{value:null},tDepth:{value:null},uPixels:{value:size},uScale:{value:perspective},uNear:{value:1},uFar:{value:1}},
     vertexShader:`
       varying vec2 vTex;
       void main(){vTex=uv;gl_Position=vec4(position.xy,0.,1.);}
@@ -17,9 +17,10 @@ export function finish(renderer,weather){
      varying vec2 vTex;
      uniform sampler2D tScene,tDepth;
      uniform vec2 uPixels,uScale;
-     uniform float uFar,uVesper,uDusk,uNight,uSnow;
+     uniform float uNear,uFar,uVesper,uDusk,uNight,uSnow;
      vec3 pos(vec2 uv){
-        float d=exp2(texture2D(tDepth,uv).x*uFar)-1.;
+        float z=texture2D(tDepth,uv).x;
+        float d=uNear*uFar/mix(uFar,uNear,z);
         return vec3((uv*2.-1.)*uScale,-1.)*d;
      }
      float hash(vec2 xy){
@@ -96,7 +97,7 @@ export function finish(renderer,weather){
        material.uniforms.tDepth.value=target.depthTexture
     }
     const m=camera.projectionMatrix.elements
-    perspective.set(1/m[0],1/m[5]);material.uniforms.uFar.value=Math.log2(camera.far+1)
+    perspective.set(1/m[0],1/m[5]);material.uniforms.uNear.value=camera.near;material.uniforms.uFar.value=camera.far
     renderer.setRenderTarget(target)
     renderer.render(scene,camera)
     const {calls,triangles}=renderer.info.render

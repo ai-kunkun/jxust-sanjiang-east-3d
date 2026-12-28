@@ -17,7 +17,7 @@
 | FILM-25 | [校招生网宣传片](https://zs.jxust.edu.cn/zsxxwold/info/1171/3257.htm) | 静音抽帧，按约 00:34 的中轴航拍估计相机，检查楼群间距及高度 |
 | FILM-26 | [一卷江理，暮色三章](https://weixin.qq.com/sph/A5huISfSuA) | 微信视频号的东园片段约 00:32 处作为屋顶天窗、北向中轴和绿化带的视觉参考。这一段带三维表现，未作航测依据 |
 | PHOTO-05 | [三江校区鸟瞰图](https://www.jxust.edu.cn/info/1429/36310.htm) · [图书馆夜景](https://www.jxust.edu.cn/info/1429/36334.htm) · [印纹雕塑](https://www.jxust.edu.cn/info/1429/36335.htm) | 检查建筑相对位置、幕墙发光带、红色雕塑及基座层次 |
-| LOCAL | 项目方的广场秋照、图书馆东草坪及湖畔夕照共三张实拍 | 仅用于离线比对。通过校准视线、画幅、焦距、建筑和绿化遮挡关系调整轻量版，记录在 `data/places.json` 中。未公开原图 |
+| LOCAL | 项目方的广场秋照、图书馆东草坪及湖畔夕照共三张实拍 | 仅用于离线比对。通过校准视线、画幅、焦距、建筑和绿化遮挡关系调整两个版本。机位见 `data/places.json` 和 `data/alignment.json`，未公开原图 |
 | V08 | 项目方提供的 JXUST-East-V08 | Day 版的可见建筑、栏杆、树木、铺地、镜头和 Flight 路线用于精细版。Dusk 版用于在本机对照棚架、夜灯和水面。源文件保留在项目方本机 |
 | TEXT | [校园参观记录](https://ltx.jxust.edu.cn/info/1124/3115.htm) · [东园食堂名称](https://jxust.edu.cn/info/1561/39857.htm) · [校园摆渡车](https://xyfwzx.jxust.edu.cn/info/1156/2052.htm) · [共享单车](https://yz.jxust.edu.cn/info/1266/2709.htm) | 围屋式构图、悯农堂与思源阁名称、客车外观及生活物件 |
 | REF | [西湖大学云谷漫游](https://github.com/Tesla-SHT/westlake-yungu-3d) | 启发了网页版校园漫游、离线体验与单独过山车入口。检索 GitHub 未找到可直接复用且覆盖东园的开放校模。本工程重新编写几何与程序，未移植该校建筑或音乐 |
@@ -32,6 +32,10 @@
 - V08 的图书馆顶部标高约 40 米，印纹约 17 米，轻量版印纹约 11 米。台基与高度基准、植栽密度、环岛和湖岸在两套模型中有差异。V08 基本保留原有楼体和雕塑的比例，另用 `models/reference/photo_details.py` 调整阅道楼西门石材与门厅、东侧草坪地形和植物，并补上水岸路灯。精细版的[广场](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#plaza)、[草地](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#lawn)、[晚霞](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#sunset)使用 `data/alignment.json` 的近似机位。另可切到轻量版的 [秋照](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#plaza)、[草坪](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#lawn)、[晚霞](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#sunset) 三个近似同角度视点。实拍相机的精确位置、焦距和拍摄时刻未知。
 - 不确定项包括门窗数量、实际标高、艺术中心、北门、梅园及赣南实验室局部体量、冶金女神形态、文化长廊浮雕、校名字形、植物品种、局部步道与停车点。门楼、住宅远景、地形、门牌、桥梁、水位和车模均有简化，真实树木逐年生长，照片也不在同一天拍摄。地面采用平面基准，未使用激光点云或 DEM。建筑内部未建模。
 - 校园之外为环境示意。上犹江中心线取自 OSM，河宽为视觉估算。北部临江大道和校外干道主要取自开源路网。夜灯、雪景、行车路线与运镜是体验设计。
+
+## 图像与灯光的适用范围
+
+影集中的 181 张静帧和 9 张全景均为 Cycles 渲染，三张实拍对位图是按照片匹配视角的三维重建。黄昏参考校方湖畔照片和项目方提供的夕照。夜景的体育馆墙面、球场投光灯、校名石、女神雕塑和桥腹补光根据网格与灯位估算，亮度、颜色和开启时间未经现场测量。白天云量、雪景和四季运镜用于体验。屋顶设备、校外住宅的层数和树龄等仍有不确定性。
 
 ## 可复用数据与许可
 

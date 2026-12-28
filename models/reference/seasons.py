@@ -36,7 +36,7 @@ def attach_weather(mat,*,plant=False,ground=False,snow=True,light=0.,emission=No
         # Multiply the green channel to retain details in both tips and leaves.
         spring=prop('spring',-190,1230);autumn=prop('autumn',50,1230)
         fresh=(1.46,1.18,1.32,1.)
-        rust=(3.62,.67,.51,1.) if plant else (1.78,.83,.68,1.)
+        rust=(3.42,.936,.604,1.) if plant else (1.68,.892,.753,1.)
         base=mix('MULTIPLY',230,850,spring,base,fresh)
         base=mix('MULTIPLY',450,850,autumn,base,rust)
     if evening is not None:
@@ -74,15 +74,15 @@ def weather_keys(sc,kind):
     sky=sc.world.node_tree.nodes.get('Background').inputs['Strength']
     variants={
         # Spring, rain, autumn, winter snow, twilight, solar power, sky power.
-        'spring':(1,0,0,0,0,3.15,.58),
-        'summer':(0,0,0,0,0,3.83,.62),
+        'spring':(1,0,0,0,0,3.21,.668),
+        'summer':(0,0,0,0,0,3.82,.722),
         'rain':(0,.91,0,0,.09,.56,.356),
-        'amber':(0,0,.94,0,.16,3.12,.447),
+        'amber':(0,0,.94,0,.16,3.77,.621),
         'fall':(0,0,1,0,.817,2.13,.29),
         'blue':(0,0,.29,.32,1.,.45,.108),
         'winter':(0,0,0,1,.64,1.5,.369),
         'thaw':(.7,0,0,.13,0,2.44,.5),
-        'midday':(0,0,0,0,0,3.42,.54)}
+        'midday':(0,0,0,0,0,3.63,.661)}
     if kind=='proof':
         keys=[(1,'midday'),(2,'amber')]
     elif kind=='flight':
@@ -97,7 +97,7 @@ def weather_keys(sc,kind):
     for frame,key in keys:
         spring,rain,autumn,snow,twilight,power,strength=variants[key]
         sun.data.energy=power;sky.default_value=strength
-        t=max(twilight,.552*autumn)
+        t=max(twilight,.681*autumn)
         direction=Vector((.49*(1.-t)-.8791*t,-.62*(1.-t)+.46616*t,.87*(1.-t)+.11*t))
         col=(1.-.244*snow-.12*rain,.907-.326*t-.066*snow,.767-.511*t+.224*snow+.172*rain)
         sun.data.color=col
@@ -108,6 +108,13 @@ def weather_keys(sc,kind):
         sun.data.keyframe_insert('color',frame=frame)
         sun.data.keyframe_insert('energy',frame=frame)
         sky.keyframe_insert('default_value',frame=frame)
+        if sc.world.node_tree.nodes.get('cloud-cover'):
+            overcast=max(1.062*rain,.95*autumn,min(1.,twilight*1.12),.69*snow)
+            hour=0. if snow>.5 else max(.727*autumn,twilight)
+            for tag,weight in [('hour',hour),('cloud-cover',overcast)]:
+                amount=sc.world.node_tree.nodes[tag].outputs[0]
+                amount.default_value=weight
+                amount.keyframe_insert('default_value',frame=frame)
         for k,value in zip(('spring','rain','autumn','snow','twilight'),(spring,rain,autumn,snow,twilight)):
             sc['east_'+k]=float(value)
             sc.keyframe_insert(data_path='["east_'+k+'"]',frame=frame)

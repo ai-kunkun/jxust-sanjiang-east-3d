@@ -9,6 +9,9 @@ const results=[]
 async function run(name,width,height,mobile=false,offline=false){
   const source=(offline?pathToFileURL(resolve('offline/detail.html')).href:url+'detail/')+'?qa=1'
   const {page,errors,context,loadTime,gl}=await load(browser,width,height,mobile,source,offline)
+  // Large scenes can take several seconds per frame in SwiftShader.
+  // Keep precision and all transition checks identical to the GPU run.
+  if(process.env.SOFTWARE)page.setDefaultTimeout(180000)
   const title=tag=>resolve(out,name+'-'+tag+'.jpg')
   const state=()=>page.evaluate(()=>tour.get())
   const shot=async tag=>{

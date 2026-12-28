@@ -7,6 +7,8 @@ All inputs are read only. The output is a separate, self-contained .blend.
 from __future__ import annotations
 from math import atan, cos, pi, radians, sin, tan
 import bpy
+import finishes
+import precipitation
 from mathutils import Matrix, Quaternion, Vector
 from seasons import attach_weather,still,weather_keys
 from pathlib import Path
@@ -186,15 +188,18 @@ def palette(meta):
     atlas=packed('materials.webp')
     for name,k,c in meta['palette']:
         rough,metal,emit,noise,amp=.64,0.,0.,0.,.01
-        if k==8:rough,metal=.144,.65
+        if k==8:
+            rough,metal=.139,.53
+            if '玻璃门拉手' not in name:
+                c=(.007+.89*c[0],.013+.65*c[1],.021+.615*c[2])
         if k==9:emit=.34
-        if k==11:rough,metal,noise,amp=.067,.65,2.3,.0175
+        if k==11:rough,metal,noise,amp=.077,.692,2.71,.0224
         if k==12:noise,amp=4.6,.064
         if k==13:rough,metal=.36,.1
         if k==14:rough,metal=.31,.61
         if k in (17,18):emit=.045
         if k==22:rough,metal=.29,.47;c=(.377,.273,.208)
-        if k==1:c=(.125,.242,.024)
+        if k==1:c=(.108,.206,.017)
         if k in (1,4,5,6,7,19):noise,amp=4.1,.014
         lettering='馆名' in name or '馆字' in name
         if lettering:emit=.15
@@ -203,6 +208,10 @@ def palette(meta):
         if k in (1,5,6,19):
             slot,scale={1:(0,.147),5:(1,.201),6:(3,.138),19:(2,.201)}[k]
             tiling(mat,atlas,slot,scale,k==19)
+        if k==1:finishes.sod(mat)
+        if k in (5,19):finishes.masonry(mat,k==19)
+        if k==8:finishes.glass(mat,name)
+        if name.startswith(('57 | 岸石','49 | 林下土壤','97 | 淡色水刷石','97 | 灰白花岗岩')):finishes.mineral(mat)
         light=3.4 if lettering else {9:8.6,17:2.56,18:2.3,13:.29}.get(k,0.)
         if k not in (11,15):
             attach_weather(mat,ground=k==1,plant=k==2,snow=k not in (8,9,17,18),
@@ -299,6 +308,8 @@ def architecture(sc,scatter,spec):
         center=(coords.max(axis=0)+coords.min(axis=0))*.5
         if count:center=np.zeros(3,'f4')
         g=mesh(name,coords-center,f,mats,indices,uv)
+        if name.startswith('湖岸 • 不规则石带'):
+            g.polygons.foreach_set('use_smooth',np.ones(len(f),dtype='?'))
         if name.startswith('草地 | 自然杂草') and count>32:
             loc=[];scale=[];angle=[]
             for pose in poses:
@@ -342,17 +353,18 @@ def sprouts(p,f,rgb,tips,index):
     rng=np.random.default_rng(3608+index)
     base=np.arctan2(tips[:,2],tips[:,0])+rng.uniform(-1.38,1.38,n)
     elev=(-.57 if index==4 else .38)+rng.uniform(-.8,.8,n)
-    width=[.024,.025,.028,.027,.024,.021,.034,.034][index]
+    width=[.021,.021,.024,.022,.022,.019,.028,.029][index]
     r=width*rng.uniform(.74,1.49,(n,1))
     a=np.column_stack([-np.sin(base),rng.uniform(-.29,.29,n),np.cos(base)])*r
     b=np.column_stack([np.cos(base)*np.cos(elev),np.sin(elev),np.sin(base)*np.cos(elev)])*r
     tone=rng.uniform(.54,1.26,(n,1))*(.67+.43*tips[:,1,None])
     v=[p];tri=[f];co=[rgb]
     for j in (-1,0,1):
-        d=b+.75*j*a
-        s=.38*(a-.57*j*b)
+        d=b+.92*j*a
+        s=.338*(a-.57*j*b)
         end=tips+(.83 if j else 1.46)*d
         mid=tips-.08*d
+        mid[:,1]+=.22*r[:,0]
         start=tips-d
         v.extend([start,mid-s,end,mid+s])
         i=np.arange(n)+len(p)+(j+1)*4*n
@@ -367,6 +379,7 @@ def vegetation(sc,spec,scatter,all_mesh):
     branches=material('植物 · 枝干和叶色',(.08,.178,.034),tint=True)
     far=material('植物 · 远景树冠',(.11,.185,.046),image=packed('canopy.webp'),alpha=True)
     attach_weather(branches,plant=True)
+    finishes.thin_leaves(branches)
     attach_weather(far,plant=True)
     nearGroup=collection(sc.collection,'11 行道树与蒲葵')
     farGroup=collection(sc.collection,'12 林带与远景树')
@@ -403,30 +416,15 @@ def groundcover(sc,spec,scatter):
     group=collection(sc.collection,'13 地被与花境')
     leaf=material('草叶 · 色差',(.104,.179,.023),tint=True)
     attach_weather(leaf,ground=True)
+    finishes.thin_leaves(leaf,.31)
+    finishes.turf(scatter,group,leaf,mesh)
     rng=np.random.default_rng(120)
     for k,name in enumerate(['灌木丛','绿篱','岸草','草墩','花境']):
         pts=[];scales=[];rot=[]
         for x,z,h,d,j,base in spec['cover']:
             if j!=k:continue
             pts.append((x,-z,base));scales.append((d,d,h));rot.append((0,0,float(rng.uniform(0,2*pi))))
-        v=[];f=[];tint=[]
-        for j in range([142,113,86,34,121][k]):
-            angle=(j*2.39996)%(2*pi);r=np.sqrt(rng.random())*.49
-            dx,dy=cos(angle),sin(angle)
-            height=(.97-r*r*1.59)*rng.uniform(.76,1.07)
-            if k==1:height=.82+.17*rng.random()
-            if k in (2,3):
-                q=np.array([dx*r*.67,dy*r*.67,0])
-                b=np.array([.42*dx*r,.42*dy*r,height])
-                a=np.array([-.026*dy,.026*dx,0.])
-            else:
-                q=np.array([dx*r*.84,dy*r*.84,max(.028,height-rng.uniform(.19,.71))])
-                b=np.array([.17*dx,.16*dy,height-q[2]])
-                a=np.array([-.1*dy,.1*dx,0.])
-            c=np.array([.087,.159,.016])*rng.uniform(.51,1.36)
-            if k==4 and j%3==1:c=np.array([.37,.047,.079])
-            i=len(v);v.extend([q,q+b*.49+a,q+b,q+b*.49-a])
-            f.extend(((i,i+1,i+2),(i,i+2,i+3)));tint.extend([c*.46,c*.72,c*1.53,c])
+        v,f,tint=finishes.planting_bed(k,rng)
         g=mesh(name,v,f,[leaf],colors=tint)
         scatter.add(group,name,g,pts,scales,rot,as_bounds=k==3)
     print('Understorey',len(spec['cover']),flush=True)
@@ -464,7 +462,7 @@ def environment(sc,dusk):
     if not world.node_tree:world.use_nodes=True
     t=world.node_tree
     sky=t.nodes.get('Background')
-    sky.inputs['Strength'].default_value=.77 if dusk else .54
+    sky.inputs['Strength'].default_value=.8 if dusk else .661
     coord=node(t,'TexCoord',-1180,400)
     sep=node(t,'SeparateXYZ',-970,440)
     t.links.new(coord.outputs['Generated'],sep.inputs[0])
@@ -473,7 +471,7 @@ def environment(sc,dusk):
     t.links.new(sep.outputs[2],mul.inputs[0])
     ramp=node(t,'ValToRGB',-518,421)
     colors=[(0,(.11,.12,.16)),(.18,(1.31,1.19,1.136)),(.47,(.802,.974,1.12)),(1.,(.152,.254,.425))] if dusk else [
-        (0,(.51,.556,.591)),(.18,(1.46,1.68,1.91)),(.53,(.48,.917,1.85)),(1.,(.177,.48,1.22))]
+        (0,(.51,.556,.591)),(.18,(1.46,1.68,1.91)),(.53,(.183,.537,1.535)),(1.,(.074,.312,1.218))]
     ramp.color_ramp.interpolation='EASE'
     elements=ramp.color_ramp.elements
     elements.remove(elements[1])
@@ -534,16 +532,20 @@ def environment(sc,dusk):
         mix.inputs[0].default_value=1.
         t.links.new(ramp.outputs[0],mix.inputs[1])
         mulcolor=node(t,'VectorMath',80,-39);mulcolor.operation='SCALE'
-        mulcolor.inputs[0].default_value=(2.6,1.5,.82)
+        mulcolor.inputs[0].default_value=(3.163,1.786,.827)
         t.links.new(combined,mulcolor.inputs['Scale'])
         t.links.new(mulcolor.outputs[0],mix.inputs[2])
         bg=mix.outputs[0]
-    sky.location=(537,180)
-    t.nodes.get('World Output').location=(785,180)
+    # Distant aerosol layers and lit high clouds vary with each shot.
+    # Only the visible sky and mirror rays use the display tones. Softly
+    # boost indirect light down in the arcades and under dense foliage.
+    bg=finishes.skylight(t,bg,coord.outputs['Generated'],sep.outputs[2],dusk)
+    sky.location=(2038,180)
+    t.nodes.get('World Output').location=(2318,180)
     t.links.new(bg,sky.inputs[0])
     group=collection(sc.collection,'15 环境光')
     sun=bpy.data.lights.new('暮光' if dusk else '日光',type='SUN')
-    sun.energy=1.72 if dusk else 3.42
+    sun.energy=1.68 if dusk else 3.63
     sun.color=(1.,.542,.26) if dusk else (1.,.907,.767)
     sun.angle=radians(2.15 if dusk else 1.26)
     o=obj('太阳',sun,group)
@@ -604,6 +606,7 @@ def flight(meta,shared):
         marker.camera=cam
         if i==0:sc.camera=cam
     weather_keys(sc,'flight')
+    precipitation.elements(sc,'flight',np.array(meta['trajectory'])[:,:3],collection,obj,animate,material,mesh)
     sc.frame_set(1)
 
 def rail_scene(path,shared):
@@ -638,6 +641,7 @@ def rail_scene(path,shared):
     animate(cam.data,'车头 · 视场角',1,'lens',lens[:,None])
     sc.camera=cam
     weather_keys(sc,'ride')
+    precipitation.elements(sc,'ride',frame[:,:3]@B.T,collection,obj,animate,material,mesh)
     sc.frame_set(1)
     print('Rail',len(frame)-1,'frames',flush=True)
 
@@ -676,7 +680,7 @@ def facade_lights(sc):
         src.energy=power;src.color=rgb;src.shape='RECTANGLE';src.size=w;src.size_y=h
         lamp=obj('图书馆 · 洗墙',src,group);lamp.location=p
         lamp.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler()
-    ribbon=material('天际线 · 檐下灯带',(.978,.947,.82),.56,.08,3.62)
+    ribbon=material('天际线 · 檐下灯带',(.978,.947,.82),.56,.08,4.43)
     # The narrow light sits just inside the metal shading fins. Use a
     # continuous strip to avoid sampling thousands of small point sources.
     for axis in (0,1):
@@ -695,7 +699,7 @@ def facade_lights(sc):
         # Sparse reading lights behind the upper fins.
         for h in (26.5,27.9,30.1,32.84,34.,35.54,37.15):
             for u in np.arange(-50.,50.,1.91):
-                if rng.random()>.189:continue
+                if rng.random()>.294:continue
                 i=len(points)
                 points.extend(at(u+a,inset+.025,h+b) for a,b in ((0,0),(.14,0),(.14,.074),(0,.074)))
                 faces.extend(((i,i+1,i+2),(i,i+2,i+3)))
@@ -756,6 +760,7 @@ def main():
     comparison_scenes(shared)
     for current in bpy.data.scenes:
         if current.name.startswith('04 ') or (current==sc and args.dusk):facade_lights(current)
+    finishes.atmosphere()
     note=bpy.data.texts.new('先读我 · 东园精细版.txt')
     note.write("""江理漫游　／　江西理工大学三江校区东园　／　非官方外景模型
 
@@ -767,12 +772,13 @@ def main():
 建筑和绿化跨场景关联，同一网格的修改会同步到其他引用。需要分开改时先生成单用户副本。
 11 至 14 集合中每个网格顶点对应一处植栽。进入编辑模式移动点位。
 为避免数万对象拖慢视口，样树通过几何节点引用 90 模板库。编辑样株时临时启用该集合。
-远景树使用交叉冠幅，实体枝叶可用 rebuild.py --full-trees 重建。
+远景树是否使用完整立体枝叶见 01 的「全三维树冠」属性。用 rebuild.py --full-trees 可启用。
 按米建模，图书馆为原点，正 Y 沿校园轴线向北。位置与尺寸包含估算。
-使用 V08 的公开派生网格，材质和光照重建。实时雨雪粒子、提示与音乐由浏览器负责。
+使用 V08 的公开派生网格，材质和光照重建。动画含可调的风、雨、落叶与细雪。网页提示与音乐由浏览器负责。
 资源来源与署名见 https://github.com/ai-kunkun/jxust-sanjiang-east-3d/blob/main/SOURCES.md
 地图数据 © OpenStreetMap contributors，地理数据库依 ODbL 1.0 提供。树木及地表含 Poly Haven CC0 素材。
 """)
+    sc['全三维树冠']=bool(args.full_trees)
     sc['固定机位']=len(meta['cameras']);sc['乔木点位']=len(meta['trees']);sc['地被点位']=len(meta['cover'])
     screen(sc.camera)
     bpy.context.view_layer.update()

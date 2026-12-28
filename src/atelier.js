@@ -95,7 +95,7 @@ export async function atelier(input,progress=()=>{}){
       const radii=writing?[315,485]:grass?[22,38]:smallProps?[39,83]:isCity?[42,94]:role==='near'?[76,157]:
        role==='street'?[114,252]:slope?[330,660]:[163,337]
       const stages=[num,middle,far]
-      if(writing)stages[1]=num
+      if(writing||name.includes("白色石材嵌带"))stages[1]=num
       if(/旗帜|印纹 /.test(name))stages[2]=num
       if(role==='water')stages[1]=stages[2]=num
       if(slope)stages[1]=stages[2]=num
@@ -137,29 +137,47 @@ export async function atelier(input,progress=()=>{}){
  }
  const lights=[...bins.values()].filter(o=>o.n>=3).map(o=>o.pos.multiplyScalar(1/o.n).toArray())
  const view=new T.Frustum(),proj=new T.Matrix4(),near=new T.Vector3()
+ const reflected=new T.Box3()
+ function inFrame(box,panorama,distance){
+    if(panorama||distance<14||view.intersectsBox(box))return true
+    // At a low angle the mirror may show an upper storey above the view.
+    reflected.copy(box)
+    reflected.min.y=.34-box.max.y
+    reflected.max.y=.34-box.min.y
+    return view.intersectsBox(reflected)
+ }
  function select(camera,quality,panorama=false){
    camera.updateMatrixWorld()
    view.setFromProjectionMatrix(proj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
    const p=camera.position
    const factor=quality===2?1:quality===1?.77:.56
+   // A12 is a survey from 1530 m up. Using a ground-level clip radius
+   // there used to hide all streetside apartment blocks in a single frame.
+   const cityRange=Math.max(1430,Math.min(3550,2.3*p.y))
    for(const {obj,rows,bounds,radii,stages,isCity,slope,grass,isWater,role,smallProps} of batches){
      if(isWater)continue
-     const limit=grass?radii[0]*factor:smallProps?81*factor:isCity?1430:role==='near'?238*factor:role==='street'?555*factor:Infinity
-     const distance=bounds.clampPoint(p,near).distanceTo(p)
-     if(distance>limit||(!panorama&&distance>115&&!view.intersectsBox(bounds))){obj.visible=false;continue}
-     let band=distance<radii[0]*factor?0:distance<radii[1]*factor?1:2
-     if(!stages[band]){obj.visible=false;continue}
+     const limit=grass?radii[0]*factor:smallProps?81*factor:isCity?cityRange:role==='near'?238*factor:role==='street'?555*factor:Infinity
+     let distance=bounds.clampPoint(p,near).distanceTo(p)
+     if(distance>limit||!inFrame(bounds,panorama,distance)){obj.visible=false;continue}
      if(rows){
+        // The union can surround the whole campus. Pick detail from actual
+        // visible placements instead of the enclosing box, even in flight.
         let n=0
+        distance=Infinity
         for(const {p:m,box} of rows){
            const dist=box.clampPoint(p,near).distanceTo(p)
-           if(dist>limit||(!panorama&&dist>105&&!view.intersectsBox(box)))continue
+           if(dist>limit||!inFrame(box,panorama,dist))continue
+           if(dist<distance)distance=dist
            obj.setMatrixAt(n++,m)
         }
         obj.count=n
         if(n===0){obj.visible=false;continue}
+        obj.instanceMatrix.clearUpdateRanges()
+        obj.instanceMatrix.addUpdateRange(0,n*16)
         obj.instanceMatrix.needsUpdate=true
      }
+     const band=distance<radii[0]*factor?0:distance<radii[1]*factor?1:2
+     if(!stages[band]){obj.visible=false;continue}
      obj.visible=true
      obj.geometry.setDrawRange(0,stages[band]*3)
      obj.castShadow=!slope&&!isCity&&!grass&&distance<153&&quality>0

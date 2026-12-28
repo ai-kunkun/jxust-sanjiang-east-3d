@@ -35,6 +35,7 @@ function fail(error){
  $('load').classList.remove('ready')
  progress(100,'未能进入校园 · '+error.message)
  $('retry').hidden=false
+ $('galleryFallback').hidden=false
 }
 const asTime=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(Math.floor(n%60)).padStart(2,'0')
 function save(blob,name){
@@ -152,9 +153,25 @@ async function start(){
    $('weather').querySelector('span').textContent=presets[key].name
    for (const b of all('[data-sky]'))b.setAttribute('aria-pressed',b.dataset.sky===key?'true':'false')
  }
+ // Direct camera matches where available. For the schematic map, open a
+ // related view of the neighbourhood, without preloading the exhibition.
+ const nearbyPhoto={
+   sunset:'sunset',lawn:'lawn',plaza:'plaza',gate:'A05',square:'D01',gallery:'D03',library:'A03',
+   bridge:'E08',lake:'A01',wenshan:'C04',yuedao:'C05',hall:'E11',gym:'A08',track:'B04',
+   pool:'B03',dushi:'C10',east:'B06',zhengmao:'C06',dining:'C08',jiuzhang:'E11',park:'E02',
+   north:'E05',goddess:'D11',arts:'E05',exchange:'E02',zhihui:'E11',houde:'E11',fenghua:'C16',
+   labs:'E10',minnong:'C16',executive:'A11',lianxi:'C03',sanshi:'C02',lixing:'C10',mingli:'E11',
+   jingshi:'E11',meiyuan:'E02',zhiyuan:'E11',hospital:'C09',air:'A12',drone:'E14',roof:'A14'
+ }
+ function galleryURL(){
+    const key=nearbyPhoto[id]||nearbyPhoto[id.split('-')[0]]||id
+    const light=({afterglow:'dusk',golden:'dusk',rain:'day'})[baseWeather]||baseWeather
+    const hash=['sunset','lawn','plaza'].includes(key)?key:key+'/'+light
+    for(const link of all('[data-gallery]'))link.hash=hash
+ }
  function chooseWeather(key,instant=false){
    if(!Object.hasOwn(presets,key))return
-   baseWeather=key;weather.set(key);weatherUI(key);closeWeather()
+   baseWeather=key;weather.set(key);weatherUI(key);closeWeather();galleryURL()
    if(instant)weather.update(0,time,camera,true)
  }
  for(const key in presets){
@@ -176,6 +193,7 @@ async function start(){
  }
  function nameSpot(p){
     id=p.id;lastSpot=places.indexOf(p)
+    galleryURL()
     $('placeName').textContent=p.name
     $('placeLabel').textContent=p.v08?'精细版 · '+p.id:'当前地标'
     $('place').title=p.description+' · 打开地图'
@@ -463,14 +481,18 @@ async function start(){
    if(busy)return
    try{
      busy=true
+     const label=id+'-'+mode,panoramic=mode==='panorama'
      let screen=canvas,format='png'
-     if(mode==='panorama'){
-       tell('正在生成 360° 全景图',8000)
+     if(panoramic){
+       tell('正在生成 360° 全景图',45000)
+       // Let the click complete and paint the status before the six views.
+       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
        screen=await engine.panorama();format='jpg'
      }else engine.render(0,time,mode,true)
      const blob=await new Promise(resolve=>screen.toBlob(resolve,format==='png'?'image/png':'image/jpeg',.95))
-     save(blob,'江理东园-'+id+'-'+mode+'-'+Date.now()+'.'+format)
-     tell(mode==='panorama'?'全景图已导出':'已保存无界面截图')
+     if(!blob)throw Error('Empty canvas output')
+     save(blob,'江理东园-'+label+'-'+Date.now()+'.'+format)
+     tell(panoramic?'全景图已导出':'已保存无界面截图')
    }catch(err){console.warn(err);tell('导出失败，请尝试降低画质')}
    finally{busy=false}
  }
@@ -659,7 +681,12 @@ async function start(){
       },
       pause:r=>{running=!r},clean:hideUI,advance:dt=>tick(dt),quality:engine.quality,
       snapshot:(type='image/jpeg',quality=.93)=>{tick(0,true);return canvas.toDataURL(type,quality)},
-      pano:async()=>{const c=await engine.panorama();return c.toDataURL('image/jpeg',.93)}
+      pano:async()=>{
+         if(busy)throw Error('Export in progress')
+         busy=true
+         try{const c=await engine.panorama();return c.toDataURL('image/jpeg',.93)}
+         finally{busy=false}
+      }
     }
  }
  last=performance.now()

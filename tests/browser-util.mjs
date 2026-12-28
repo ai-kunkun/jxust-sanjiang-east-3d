@@ -12,7 +12,7 @@ export async function load(browser,width=1440,height=900,touch=false,source=url+
  const page=await context.newPage()
  const errors=[]
  page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message.slice(0,500))})
- page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());if(errors.length<5)console.log('ERROR',m.text().slice(0,1400))}else if(m.type()==='warning')console.log('warn',m.text().slice(0,300))})
+ page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());if(errors.length<5)console.log('ERROR',m.location().url,m.text().slice(0,1400))}else if(m.type()==='warning')console.log('warn',m.text().slice(0,300))})
  const start=Date.now()
  await page.goto(source,{waitUntil:'domcontentloaded',timeout:80000})
  await page.waitForFunction(()=>window.tour||!document.getElementById('retry').hidden,null,{timeout:80000})

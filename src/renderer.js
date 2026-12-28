@@ -72,7 +72,7 @@ export async function makeRenderer(site,progress){
  const compact=matchMedia('(pointer:coarse)').matches||innerWidth<740
  let renderer
  try {
-   renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,logarithmicDepthBuffer:true,powerPreference:'high-performance'})
+   renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
  } catch {
    throw new Error('需要支持 WebGL 2 的浏览器，请启用硬件加速后重试')
  }
@@ -110,19 +110,38 @@ export async function makeRenderer(site,progress){
  await new Promise(requestAnimationFrame)
  const trees=meta?[]:plantForest(scene,site.trees.filter(p=>p[3]!==2&&p[3]<4),weather.U,compact)
  const specimens=meta?plantNursery(scene,site.trees,plants,weather.U,compact):plantSpecimens(scene,site.trees,plants,weather.U,compact)
- plantBeds(scene,site.cover,weather.U,compact)
+ const beds=plantBeds(scene,site.cover,weather.U,compact)
  const meadow=meta?()=>{}:lawn(scene,weather.U,compact)
  const flakes=addParticles(scene,weather.U,compact)
  const lamps=lightPoints(scene,site.lights,weather.U,site.lanterns,model.lights)
  progress(81,'正在准备光影与植被')
  let frames=0,seconds=0,total=0,fps=0,slow=0
+ const previousView=new T.Matrix4(),previousProjection=new T.Matrix4()
+ let previousTier=-1
+ function select(force=false){
+    camera.updateMatrixWorld()
+    if(!force&&previousTier===opt.tier&&previousView.equals(camera.matrixWorld)&&previousProjection.equals(camera.projectionMatrix))return
+    previousTier=opt.tier
+    previousView.copy(camera.matrixWorld)
+    previousProjection.copy(camera.projectionMatrix)
+    model.select?.(camera,opt.tier)
+    specimens.select(camera,false,opt.tier)
+    beds(camera)
+    meadow(camera,opt.tier)
+ }
  function render(dt,time,mode,force=false) {
+    // At survey altitude, a pedestrian near clip quantizes the depth of
+    // neighbouring lawns and pavements into the same value. Move it out only
+    // above the rooftops, preserving the foreground car on both rail routes.
+    const near=mode==='ride'?.14:.245+Math.min(33,Math.max(0,camera.position.y-75)*.018)
+    if(Math.abs(camera.near-near)>.00001){
+       camera.near=near
+       camera.updateProjectionMatrix()
+    }
     weather.update(dt,time,camera,force)
     flakes.visible=Math.max(weather.state.rain,weather.state.snow,weather.state.spring,mode==='ride'?weather.state.autumn:0)>.016
     lamps.visible=weather.state.night>.016||weather.state.dusk>.016
-    model.select?.(camera,opt.tier)
-    specimens.select(camera,false,opt.tier)
-    meadow(camera,opt.tier)
+    select(force)
     surfaces.update(camera,opt.tier,total++,mode,force)
     if(postAllowed&&opt.tier===2&&mode!=='panorama')actual=polish.render(scene,camera)
     else {
@@ -130,15 +149,18 @@ export async function makeRenderer(site,progress){
        actual=renderer.info.render
     }
     frames++;seconds+=dt
-    if(seconds>2.15){
+    if(seconds>(opt.tier===2?1.72:2.15)){
        fps=frames/seconds
-       if(opt.mode==='auto'&&fps<(compact?25:31)&&opt.tier>0){
-          if(++slow>=2){opt.tier--;resize();slow=0}
+       const target=opt.tier===2?30:compact?23:26
+       if(opt.mode==='auto'&&fps<target&&opt.tier>0){
+          // Avoid changing the shader set over a single cold-start spike.
+          if(++slow>=2||fps<18){opt.tier--;resize();slow=0}
        }else slow=0
        seconds=frames=0
     }
  }
  function quality(mode){
+    frames=seconds=slow=0
     opt.mode=mode;opt.tier=mode==='auto'?(compact?1:2):(mode==='high'?2:0)
     resize()
  }
@@ -146,22 +168,26 @@ export async function makeRenderer(site,progress){
     // Export a genuine equirectangular 360° image from six 90° viewpoints.
     const width=compact?2048:4096,height=width/2
     const target=new T.WebGLCubeRenderTarget(width/4,{generateMipmaps:false,minFilter:T.LinearFilter})
-    const cube=new T.CubeCamera(.09,4500,target)
+    const cube=new T.CubeCamera(Math.max(.19,camera.near),4500,target)
     cube.position.copy(camera.position)
     cube.rotation.y=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ').y
     const old=renderer.getRenderTarget()
     surfaces.update(camera,opt.tier,total,'cube',true)
     model.select?.(camera,opt.tier,true)
     specimens.select(camera,true,opt.tier)
+    beds(camera,true)
     let release
     try{
        release=surfaces.reflection(camera)
        cube.update(renderer,scene)
+    }catch(error){
+       target.dispose()
+       throw error
     }finally{
+       renderer.setRenderTarget(old)
        release?.()
        surfaces.update(camera,opt.tier,total,'panorama',true)
-       model.select?.(camera,opt.tier)
-       specimens.select(camera,false,opt.tier)
+       select(true)
     }
     const out=new T.WebGLRenderTarget(width,height,{depthBuffer:false})
     const flat=new T.Scene(),orth=new T.OrthographicCamera(-1,1,1,-1,0,1)
@@ -176,15 +202,21 @@ export async function makeRenderer(site,progress){
     })
     const plane=new T.PlaneGeometry(2,2)
     flat.add(new T.Mesh(plane,shader))
-    renderer.setRenderTarget(out);renderer.render(flat,orth)
-    const pixels=new Uint8Array(width*height*4)
-    renderer.readRenderTargetPixels(out,0,0,width,height,pixels)
-    renderer.setRenderTarget(old)
-    const tmp=document.createElement('canvas')
-    tmp.width=width;tmp.height=height
-    tmp.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer),width,height),0,0)
-    target.dispose();out.dispose();plane.dispose();shader.dispose()
-    return tmp
+    try{
+       renderer.setRenderTarget(out)
+       renderer.render(flat,orth)
+       renderer.setRenderTarget(old)
+       const pixels=new Uint8Array(width*height*4)
+       // A synchronous 32 MiB GPU readback can freeze input during a download.
+       await renderer.readRenderTargetPixelsAsync(out,0,0,width,height,pixels)
+       const tmp=document.createElement('canvas')
+       tmp.width=width;tmp.height=height
+       tmp.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer),width,height),0,0)
+       return tmp
+    }finally{
+       renderer.setRenderTarget(old)
+       target.dispose();out.dispose();plane.dispose();shader.dispose()
+    }
  }
  return {scene,renderer,camera,weather,render,quality,resize,compact,panorama,meta,
    stats:()=>({fps,tier:opt.tier,frames:total,draws:actual.calls,triangles:actual.triangles,pixels:[canvas.width,canvas.height],trees:site.trees.length,treeBatches:trees.length+specimens.count})}

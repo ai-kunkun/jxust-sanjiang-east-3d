@@ -257,6 +257,7 @@ function understoryTexture(kind){
  return map
 }
 export function plantBeds(scene,beds,U,compact) {
+ const streams=[]
  const sets=[[],[],[],[],[]],r=random(601)
  for(const [x,z,h,w,k,base] of beds){
     const a=r()*Math.PI
@@ -290,9 +291,50 @@ export function plantBeds(scene,beds,U,compact) {
      `)
    }
    const mesh=new T.InstancedMesh(geo,material,set.length)
-   set.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)})
+   // Keep each planting bed contiguous, so a whole tile can be copied
+   // with two typed-array writes instead of uploading every shrub.
+   const tiles=new Map()
+   for(const [m,tint] of set){
+      const {12:x,14:z}=m.elements
+      const i=Math.floor(x/48),j=Math.floor(z/48),key=i*32768+j
+      if(!tiles.has(key))tiles.set(key,{list:[],sphere:new T.Sphere(new T.Vector3(i*48+24,2,j*48+24),46)})
+      tiles.get(key).list.push([m,tint])
+   }
+   const entries=[]
+   let end=0
+   for(const {list,sphere} of tiles.values()){
+      const start=end
+      for(const [matrix,color] of list){mesh.setMatrixAt(end,matrix);mesh.setColorAt(end,color);end++}
+      entries.push({sphere,start,end})
+   }
+   mesh.frustumCulled=false
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+   mesh.instanceColor.setUsage(T.DynamicDrawUsage)
+   streams.push({mesh,entries,matrices:mesh.instanceMatrix.array.slice(),colors:mesh.instanceColor.array.slice()})
    mesh.name='Garden '+kind
    mesh.castShadow=!compact;mesh.receiveShadow=true
    scene.add(mesh)
+ }
+ const frustum=new T.Frustum(),projection=new T.Matrix4()
+ return function select(camera,all=false){
+    camera.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    for(const {mesh,entries,matrices,colors} of streams){
+       const ma=mesh.instanceMatrix,ca=mesh.instanceColor
+       let count=0
+       for(const {sphere,start,end} of entries){
+          if(!all&&!frustum.intersectsSphere(sphere))continue
+          ma.array.set(matrices.subarray(16*start,16*end),16*count)
+          ca.array.set(colors.subarray(3*start,3*end),3*count)
+          count+=end-start
+       }
+       mesh.count=count
+       mesh.visible=count>0
+       if(count){
+         ma.clearUpdateRanges();ca.clearUpdateRanges()
+         ma.addUpdateRange(0,count*16);ca.addUpdateRange(0,count*3)
+         ma.needsUpdate=ca.needsUpdate=true
+       }
+    }
  }
 }

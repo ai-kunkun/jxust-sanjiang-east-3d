@@ -1,8 +1,10 @@
 # 江理漫游 · 江西理工大学三江校区东园
 
-[![图书馆湖畔 · 在浏览器中实时绘制](docs/lakeside.jpg)](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/)
+[![图书馆湖畔 · 在浏览器中实时绘制](docs/lakeside.jpg)](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#sunset)
 
 **[湖畔精细版](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/)　[四季航拍](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#flight)　[精细版过山车](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#ride)　[离线下载](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest)**
+
+**[东园影集](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/gallery/)　[湖畔昼夜对照](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/gallery/#A01/night/compare)　[南阳门雪景](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/gallery/#A05/snow)　[九处全景](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/gallery/360.html)**
 
 **[走进南阳门](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/)　[四季过山车](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/coaster/)　[一分钟航拍](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#flight)　[黄昏的图书馆](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/?weather=dusk#lake)**
 
@@ -15,7 +17,8 @@
 先看[湖畔晚霞](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#sunset)、[东草坪](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#lawn)和[冶金广场](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#plaza)三个近似实拍角度。也可以乘坐[水岸短线](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/?line=lake#ride)，从低处观察步道、桥洞和岸线。
 
 - **本地打开**　下载[离线包](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/JXUST-East-Offline.zip)，解压并双击 `index.html`。需有 WebGL 2，断网可用。用[静态站点包](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/JXUST-East-Website.zip)可以自行托管。
-- **继续建模**　[精细版 Blender 工程](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/Sanjiang-East-HD.blend)含可编辑的建筑、植物实例、相机、灯光和带关键帧的四季列车。[轻量版](models/Sanjiang-East.blend)和[两套工程的生成脚本](models)均随源码提供。
+- **看高清静帧**　[下载完整影集](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/JXUST-East-Gallery-4K.zip)。解压后打开 `index.html`，拖动对比晴昼、黄昏、夜晚或雪景。打开 `360.html` 环视 6K 全景。纸面展示可直接使用 `hero` 文件夹的三张 PNG。详见[渲染与复现](docs/影集与服务器渲染.md)。
+- **继续建模**　[精细版 Blender 工程](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/Sanjiang-East-HD.blend)含可编辑的建筑、植物实例、相机、灯光和带关键帧的四季列车。[水岸线工程](https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest/download/Sanjiang-East-Lake.blend)可单独编辑短线。[轻量版](models/Sanjiang-East.blend)和[工程生成脚本](models)均随源码提供。
 - **核对资料**　[建筑实拍索引](docs/建筑实拍索引.md)收录校方和设计单位的资料链接。[验证记录](docs/验证.md)说明画面、碰撞、运镜和流量的检查方法。
 - **复用开发提示词**　东园版有[可编辑文本](docs/东园漫游-开发提示词.md)和[六页图文 PDF](docs/东园漫游-开发提示词.pdf)。图像来自本项目的浏览器渲染，点击可直达机位。
 
@@ -26,6 +29,7 @@
 | [精细版](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/) | 用东园 V08 网格漫游。可在地图里搜索 67 个相机编号，例如 [A05 南阳门](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#A05)、[C05 阅道楼](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#C05)、[C07 宿舍](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#C07)、[E08 拱桥](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/detail/#E08)。按 T 播放 12 段原模型航线 |
 | [轻量版](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/) | 从南阳门步行出发，适合手机和网络较慢的环境。含 57 个地标及视点，有 [广场](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#plaza)、[图书馆草坪](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#lawn)、[水岸夕照](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/#sunset) 三个按实拍调校的构图 |
 | [四季过山车](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/coaster/) | 直接登上轻量版列车。两个版本都能乘车、看全景、导出截图和接管飞行 |
+| [影集](https://ai-kunkun.github.io/jxust-sanjiang-east-3d/gallery/) | 70 个取景位置，181 幅外景与 9 幅全景。用「进入漫游」切换到该处的实时视角。影集里的照片对位图全部由三维模型渲染，未内嵌私有实拍 |
 
 两版独立加载。右上角可切换，点击声音图标后才加载音乐。第一次联网进入后，等操作指南显示“已缓存场景”，同一浏览器就能离线重开访问过的版本。清理站点数据或设备自动回收缓存后需要重新联网。首次就遇到限流时，可从 GitHub Releases 取得离线包。
 

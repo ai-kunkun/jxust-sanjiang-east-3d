@@ -166,7 +166,10 @@ if(kind==1.||kind==10.||kind==16.){
 }
 if(p.y<1.51){
    vec2 zone=(p.xz+vec2(1000.,840.))/1800.;
-   vec3 field=texture2D(uGround,clamp(zone,vec2(.001),vec2(.999))).rgb;
+   // A clamped shadow sample outside the bake repeats its last texel all
+   // the way to the skyline. Feather the last 1% back to neutral light.
+   vec2 edgeFade=smoothstep(vec2(0.),vec2(.01),min(zone,1.-zone));
+   vec3 field=texture2D(uGround,clamp(zone,vec2(.001),vec2(.999))).rgb*edgeFade.x*edgeFade.y;
    float blend=smoothstep(43.,131.,dist);
    ao=clamp(1.-field.r*.54-field.g*mix(.33,.59,max(blend,1.-uShadowLive))*(1.-uNight)*(1.-uSnow*.71),.35,1.);
    if(kind==11.||kind==3.||kind==12.)ao=1.;
@@ -267,6 +270,28 @@ vec3 mineral(vec2 cell,vec2 uv) {
 const detailTiling=`
 // Use local coordinates so the same pools of light follow each of the
 // repeated dorms, even on the rotated pairs. Lights are 7.56 m apart.
+if(uVesper>.005&&reach<57.75){
+    // Light thrown down the recessed entry, under the two red name panels.
+    float side=abs(abs(p.z)>abs(p.x)?p.x:p.z);
+    float doorway=(1.-smoothstep(6.55,8.75,side))*smoothstep(40.1,42.4,reach);
+    float uplight=(kind==8.?1.:.67)*(1.-smoothstep(13.1,13.4,vWorld.y));
+    float glass=.39+.62*step(.17,abs(mod(side,1.46)-.73));
+    float lintel=exp(-3.8*abs(vWorld.y-12.08));
+    float lightPool=.077*exp(-.186*abs(vWorld.y-11.97));
+    addColor+=vec3(1.,.885,.664)*uVesper*doorway*uplight*(1.12*lintel+lightPool*1.19)*glass;
+    float band=exp(-.55*abs(vWorld.y-22.67));
+    float post=exp(-.32*abs(vWorld.y-22.47));
+    float gap=mod(side+2.31,4.62)-2.31;
+    float warm=exp(-gap*gap*.51);
+    if(kind==13.)addColor+=uVesper*vec3(1.,.463,.342)*(.075+.578*band*warm);
+    if(kind==14.||kind==4.)addColor+=uVesper*vec3(.158,.17,.167)*post*(.46+.54*warm);
+    // Cooler reflections along the glazing in the upper storeys.
+    if(vWorld.y>23.88&&reach>47.45){
+      addColor+=uVesper*vec3(.002,.008,.014);
+      float seed=random2(floor(vec2(.91*side,vWorld.y*1.57)));
+      addColor+=vec3(.142,.178,.136)*uVesper*step(.979,seed)*step(.79,abs(sin(vWorld.y*6.65)));
+    }
+}
 if(uArcade>.5 && abs(vLocal.z)<14. && p.y<21.99){
   float walk=max(uNight,uDusk);
   float column=abs(mod(vLocal.x+3.78,7.56)-3.78);
@@ -350,7 +375,9 @@ export function furnish(root,climate,ground,renderer,scene,compact,aggregate,sto
         #ifdef USE_FOG
           // Haze builds up past the campus boundary. Hide the finite terrain rim.
           float horizonRadius=length((vWorld.xz+vec2(74.,115.))*vec2(.97,1.));
-          float extraHaze=smoothstep(790.,1790.,horizonRadius)*smoothstep(140.,640.,dist);
+          float aerial=smoothstep(390.,1250.,cameraPosition.y);
+          float rim=smoothstep(790.+aerial*325.,1790.+aerial*725.,horizonRadius);
+          float extraHaze=rim*smoothstep(140.,640.,dist);
           if(kind==15.)extraHaze=mix(mix(.43,.91,smoothstep(970.,2720.,dist)),extraHaze,smoothstep(106.,330.,cameraPosition.y));
           gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,extraHaze);
         #endif
@@ -398,6 +425,8 @@ export function furnish(root,climate,ground,renderer,scene,compact,aggregate,sto
  })
  scene.add(root)
  const mirror=waterObj&&lake(waterObj,scene,climate.U,compact)
+ const eye=new T.Vector3(),look=new T.Quaternion()
+ let lastFov=-1,lastLight=-1,lastAspect=-1
  return {materials,reflection(camera){
    if(!mirror?.visible)return ()=>{}
    // A reflected probe serves all six faces. Screen-space UVs would jump at
@@ -429,7 +458,19 @@ export function furnish(root,climate,ground,renderer,scene,compact,aggregate,sto
     const visible=(cube||quality>0||(x>60&&x<165&&z>90&&z<201&&y<12))&&y<57&&x<211&&x> -369&&z<277&&z> -632
     mirror.material.uniforms.uCubePass.value=cube?1:0
     mirror.visible=visible;waterObj.visible=!visible
-    mirror.userData.refresh=cube||force||frame%(quality===0?4:compact?3:2)===0||!mirror.userData.once
+    // The ripples still move every frame. Reuse the mirrored scene while
+    // the camera and lighting are stationary, and refresh it for wind.
+    const s=climate.state
+    const light=s.dusk+s.night*2+s.snow*3+s.rain*4+s.vesper*5+s.autumn*6+s.spring*7
+    const changed=eye.distanceToSquared(camera.position)>.0004||Math.abs(look.dot(camera.quaternion))<.9999999||
+      Math.abs(lastFov-camera.fov)>.015||Math.abs(lastLight-light)>.009||lastAspect!==camera.aspect
+    const refresh=changed?(quality===0?4:compact?3:2):18
+    mirror.userData.refresh=cube||force||frame%refresh===0||!mirror.userData.once||!mirror.userData.wasVisible
+    if(visible&&mirror.userData.refresh){
+       eye.copy(camera.position);look.copy(camera.quaternion)
+       lastFov=camera.fov;lastLight=light;lastAspect=camera.aspect
+    }
+    mirror.userData.wasVisible=visible
   }
  }}
 }
@@ -488,29 +529,36 @@ function lake(original,scene,U,compact){
      // Microfacets stretch reflected verticals into short, irregular shafts.
      // The horizontal displacement is kept small at a grazing angle.
      vec2 screen=vUv.xy/vUv.w;
-     vec2 shiver=texture2D(uNoise,screen*vec2(.083,.514)+vec2(uTime*.0007,.007*uTime)).rg-.5;
-     vec2 slow=texture2D(uNoise,screen*vec2(.044,.107)-vec2(.00031*uTime,.006*uTime)).rb-.5;
-     vec2 centre=screen+vec2(.0051*slow.x+.0025*shiver.x,.071*slow.y+.042*shiver.y+.028*riffle);
-     // Resolve short wavelets where the viewpoint is close to the surface.
-     vec2 wavelet=texture2D(uNoise,slant*vec2(.096,.785)-vec2(.01,.17)*uTime).gr-.5;
-     centre+=vec2(wavelet.x*.0041,wavelet.y*.058)*smoothstep(.004,.077,v.y);
+     // The mirror is clipped at the bank. Limit sampling to rays below
+     // the reflected horizon, or the sky behind the bank bleeds into it.
+     float horizon=clamp(v.y*max(abs(dFdy(screen.y)),.00001)/max(.000001,abs(dFdy(v.y))),.004,.52);
+     float travel=smoothstep(.005,.175,v.y);
+     float chop=texture2D(uNoise,slant*vec2(.13,1.97)+vec2(.021,uTime*.184),-1.).r-.5;
+     float wave=texture2D(uNoise,vec2(screen.x*.265,screen.y*3.07)+vec2(.012,.051)*uTime).r-.5;
+     float eddy=texture2D(uNoise,screen*vec2(.085,1.16)-vec2(.008,.022)*uTime).r-.5;
+     float lean=texture2D(uNoise,screen*vec2(.092,.218)+vec2(.08,.005*uTime)).r-.5;
+     float spread=min(.088,.014+.431*horizon);
+     float amp=(.54+.67*travel);
+     vec2 centre=screen+amp*vec2(.0064*lean+.0042*eddy+.0075*wave+.0098*chop,
+                                spread*(.37*lean+.92*eddy+.69*wave+chop*.57+.19*riffle));
      vec3 streak=vec3(0.);
      float sum=0.;
      for(int i=-5;i<=5;i++){
-        float j=float(i)+.71*shiver.y+.27*shiver.x;
-        vec2 at=centre+vec2(.00168*sin(j*3.5+slow.x*14.),j*(.033+.011*shiver.x));
-        float weight=1.-.079*abs(j);
+        float j=float(i)+.33*sin(float(i)*6.8+eddy*16.+chop*6.);
+        vec2 at=centre+vec2(.00195*sin(j*3.5+lean*14.),j*.205*spread);
+        at.y=min(at.y,screen.y+horizon*.81);
+        float weight=(1.-.084*abs(j))*mix(.81,1.12,smoothstep(.022,.175,at.y));
         vec3 sampleColor=texture2D(tDiffuse,clamp(at,vec2(.001),vec2(.999))).rgb;
-        // Keep reflected lamps bright after filtering.
-        streak+=sampleColor*vec3(1.+.74*smoothstep(.06,.26,sampleColor.r-sampleColor.g),1.,1.)*(1.+1.04*smoothstep(.45,1.3,sampleColor.g))*weight;
+        float ruby=smoothstep(.052,.225,sampleColor.r-sampleColor.g)*(1.-smoothstep(.04,.17,sampleColor.g));
+        sampleColor*=vec3(1.+1.34*ruby,1.-.14*ruby,1.);
+        streak+=sampleColor*(1.+.54*smoothstep(.46,1.3,sampleColor.g))*weight;
         sum+=weight;
      }
-     float distanceFade=smoothstep(.005,.163,v.y);
-     vec3 waterColor=vec3(.0014,.0067,.012)+mix(image,streak/sum,.963)*vec3(.557,.657,.723);
-     float sunPath=pow(max(0.,dot(normalize(-v.xz),normalize(uSun.xz))),128.);
-     waterColor+=vec3(.198,.097,.048)*sunPath;
-     waterColor*=.91+.29*shiver.y+.26*slow.x+.071*riffle+.112*wavelet.x;
-     waterColor*=mix(1.,.802,distanceFade);
+     vec3 waterColor=vec3(.0015,.0062,.0116)+streak/sum*vec3(.739,.784,.806);
+     float sunPath=pow(max(0.,dot(normalize(-v.xz),normalize(uSun.xz))),111.);
+     waterColor+=vec3(.042,.016,.004)*sunPath;
+     waterColor*=.94+.28*eddy+.28*wave+.26*lean+.071*riffle+.16*chop;
+     waterColor*=mix(1.,.702,travel);
      color=mix(color,waterColor,uVesper);
    }
    float s=max(dot(reflect(-v,normalize(vec3(n.x*.28,1.,n.y*.3))),uSun),.0);

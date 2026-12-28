@@ -75,6 +75,14 @@ def restore_lawn(trees,beds):
         edge=max(0.,min(1.,(.345*s+9.-k)/5.))
         alpha=min(max(0.,min((s+3.)/6.,(166-s)/25.)),1.)*edge
         return s,alpha
+    def understory(x,z):
+        # A corridor of low planting on the sightline between the east
+        # entrance steps and the open lawn. Keep mature trees on either side.
+        if x<87 or x>181 or z<14:return 0.
+        along=.835*(234.-x)+.55*(146.-z)
+        lateral=.835*(146.-z)-.55*(234.-x)
+        a=abs(lateral-.132*along)
+        return max(0.,min(1.,(.074*along+1.02-a)/2.07))
     for t in trees:
         x,z,h,kind,seed,w,base,form=t
         s,weight=clearing(x,z)
@@ -84,6 +92,18 @@ def restore_lawn(trees,beds):
             target=(.89+.023*s)*(.81+.39*(seed%31)/31.)
             f=1.-weight*max(0.,1.-target/h)
             h*=f;w*=f
+        # Existing palm rows to the east of the red seal stand above the
+        # smaller deciduous trees when viewed across the plaza.
+        if kind==2 and 30<x<53 and 250<z<294:
+            h=round(10.19+(seed%17)*.093,2)
+            w=h*.491
+        if (x,z)==(69.62,137.51):
+            h=9.31
+            w=5.11
+        factor=understory(x,z)
+        if factor>0 and kind!=2:
+            prune=1.-factor*max(0.,1.-(1.12+.29*(seed%13)/12.)/h)
+            h*=prune;w*=prune
         # Keep the lawn centre free, with young trees on its perimeter.
         if grass_height(x,z)>.024:
             if weight>.41 and s<53:
@@ -95,9 +115,9 @@ def restore_lawn(trees,beds):
             t[6]=round(base+grass_height(x,z),3)
         t[2]=round(h,2);t[5]=round(w,2)
         # Two relocated saplings join the third at the left edge of the lawn.
-        row={(157.59,130.93):(155.90,128.,4.71,8),
-             (169.87,124.43):(156.8,124.75,5.14,9),
-             (158.14,121.33):(158.14,121.33,5.21,10)}.get((x,z))
+        row={(157.59,130.93):(155.90,128.,8.92,8),
+             (169.87,124.43):(156.8,124.75,9.39,9),
+             (158.14,121.33):(158.14,121.33,9.65,10)}.get((x,z))
         if row:
             x,z,height,code=row
             t[:]=[x,z,height,2,seed,round(height*.47,2),base,code]
@@ -107,6 +127,7 @@ def restore_lawn(trees,beds):
         if s<86. and amount>0:
             bed[2]=round(h*(1.-amount*.77),2)
             bed[3]=round(w*(1.-amount*.57),2)
+        bed[2]=round(bed[2]*(1.-.66*understory(x,z)),2)
         h=grass_height(x,z)
         if h>0:
             bed[2]=round(min(.14,bed[2]),2)

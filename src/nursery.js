@@ -164,7 +164,7 @@ export function plantNursery(scene,trees,{forms,atlas},U,compact){
  for(const {stem,spray,portion,form} of forms){
     const set=trees.filter(r=>r[7]===form)
     if(!set.length)continue
-    const group={near:make(stem,timber,Math.min(75,set.length),'树干与棕榈 '+form,true,true),
+    const group={near:make(stem,timber,form<8?Math.min(75,set.length):set.length,'树干与棕榈 '+form,true,true),
        shoots:make(spray,tips,Math.min(75,set.length),'枝叶 '+form,true,true),
        far:form<8?make(crossed(form,portion),view,set.length,'林带 '+form,!compact,false):null}
     group.all=[group.near,group.shoots,group.far].filter(Boolean)
@@ -175,7 +175,7 @@ export function plantNursery(scene,trees,{forms,atlas},U,compact){
       horizon.push({group,pose,bound,palm:!group.far})
     }
  }
- const nearest=[]
+ const nearest=[],reflection=new T.Sphere()
  function select(camera,all=false,tier=2){
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -183,10 +183,22 @@ export function plantNursery(scene,trees,{forms,atlas},U,compact){
     for(const g of bins)for(const item of g.all)item.count=0
     nearest.length=0
     const nearLimit=tier===2?26:tier===1?19:12
+    // Retain the cheap canopy atlas from the high altitude camera.
+    const horizonSquared=Math.max(3100000,Math.min(11800000,5.1*eye.y*eye.y))
     for(const item of horizon){
       const {pose,bound,group:g,palm}=item
       const d=eye.distanceToSquared(bound.center)
-      if(d>3100000||(!all&&d>(palm?900:4096)&&!frustum.intersectsSphere(bound)))continue
+      if(d>horizonSquared)continue
+      if(!all&&d>100&&!frustum.intersectsSphere(bound)){
+         reflection.copy(bound)
+         reflection.center.y=.34-bound.center.y
+         if(!frustum.intersectsSphere(reflection)){
+            // Keep nearby silhouettes to cast shadows, reserving the full
+            // sprigs and folded leaves for trees the visitor can see.
+            if(!palm&&d<1795)g.far.setMatrixAt(g.far.count++,pose)
+            continue
+         }
+      }
       if(palm){
          if(d<(tier===2?451000:tier===1?138000:77500))g.near.setMatrixAt(g.near.count++,pose)
       }else if(d<nearLimit*nearLimit){
@@ -204,7 +216,11 @@ export function plantNursery(scene,trees,{forms,atlas},U,compact){
     }
     for(const g of bins)for(const item of g.all){
        item.visible=item.count>0
-       if(item.visible)item.instanceMatrix.needsUpdate=true
+       if(item.visible){
+          item.instanceMatrix.clearUpdateRanges()
+          item.instanceMatrix.addUpdateRange(0,item.count*16)
+          item.instanceMatrix.needsUpdate=true
+       }
     }
  }
  return {select,count:bins.reduce((n,g)=>n+g.all.length,0)}

@@ -2,12 +2,12 @@ import http from 'node:http'
 import fs from 'node:fs'
 import {resolve,extname,sep} from 'node:path'
 const root=resolve('dist')
-const types={'.js':'text/javascript','.html':'text/html; charset=utf-8','.json':'application/json','.bin':'application/octet-stream','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg','.css':'text/css','.txt':'text/plain'}
+const types={'.js':'text/javascript','.html':'text/html; charset=utf-8','.json':'application/json','.bin':'application/octet-stream','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.mp3':'audio/mpeg','.css':'text/css','.txt':'text/plain'}
 const port=Number(process.env.PORT||4180)
 export const server=http.createServer((req,res)=>{
  try {
   let path=decodeURIComponent(new URL(req.url,'http://localhost').pathname)
-  if(path.endsWith('/jxust-sanjiang-east-3d')||path.endsWith('/coaster')||path.endsWith('/detail')){
+  if(path.endsWith('/jxust-sanjiang-east-3d')||path.endsWith('/coaster')||path.endsWith('/detail')||path.endsWith('/gallery')){
     res.writeHead(301,{location:path+'/'});res.end();return
   }
   path=path.replace(/^\/jxust-sanjiang-east-3d\//,'/')

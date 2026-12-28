@@ -1,4 +1,5 @@
 import { build } from 'esbuild'
+import { exhibition } from './exhibition.mjs'
 import { mkdir,readFile,writeFile,copyFile,readdir,unlink } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { dirname,resolve } from 'node:path'
@@ -73,6 +74,9 @@ for (const name of ['east','coaster','detail']){
     .replace('/*__STYLE__*/',()=>css)
     .replace('/*__APP__*/',()=>js.replace(/<\/script/gi,'<\\/script'))
     .replace('<title>江理漫游','<title>'+(detail?'东园精细版 · 江理漫游':ride?'四季过山车 · 江理漫游':'江理漫游'))
+    .replaceAll('__GALLERY_URL__',offline?'https://ai-kunkun.github.io/jxust-sanjiang-east-3d/gallery/':prefix+'gallery/')
+    .replaceAll('__GALLERY_LINK__',offline?'影集（联网）':'东园影集')
+    .replaceAll('__GALLERY_HIDDEN__',offline?'hidden':'')
     .replaceAll('__SWITCH_URL__',offline?(detail?'east.html':'detail.html'):(detail?'../':prefix+'detail/'))
     .replaceAll('__SWITCH_TEXT__',detail?'轻量版':'精细版')
     .replace('__EDITION__',detail?'精细版 · V08':'轻量版')
@@ -80,3 +84,4 @@ for (const name of ['east','coaster','detail']){
   await writeFile(path,html)
   console.log(path,Buffer.byteLength(html),'bytes')
 }
+if(!offline)await exhibition('dist/gallery')
