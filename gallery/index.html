@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b191d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23162830'/%3E%3Cpath d='M5 26L15 10l7 11 5-7 8 13M6 31q8-5 14-2t14 0' fill='none' stroke='%238af3d7' stroke-width='3'/%3E%3C/svg%3E">
+<title>东园光影 · 江理漫游</title>
+<style>
+:root{color-scheme:dark;--paper:#fffdf8;--sea:#b5e4db;--muted:#a8bdbe;--gold:#f9d79f;--line:#fafdf426;--inset:clamp(18px,3.2vw,68px)}
+*{box-sizing:border-box}
+body{margin:0;background:#0b191d;color:var(--paper);font:14px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+button,select,input,a{font:inherit;outline-offset:5px;color:inherit;touch-action:manipulation}
+a{text-decoration:none}
+button,select{border:0;background:none;padding:0;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:hover,a:hover{color:var(--sea)}
+:focus-visible{outline:2px solid var(--gold)}
+button,a,.row,header,.title,.tabs,.bar,footer,.film,.intro,.tools,.steps{display:flex;align-items:center;justify-content:center;gap:9px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+#app{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+header,.bar,footer{padding-inline:var(--inset);justify-content:space-between}
+header{min-height:74px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:8px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;line-height:1.3;white-space:nowrap}
+.brand svg{width:39px;height:37px;color:var(--sea)}
+.brand b{font-family:"Songti SC",STSong,serif;font-weight:650;font-size:23px;letter-spacing:.12em}
+.brand small{display:block;font-size:10px;letter-spacing:.18em;margin-top:4px;color:var(--muted)}
+.pill,.flat,.tabs{min-height:39px;padding:0 16px;border-radius:40px;letter-spacing:.045em;white-space:nowrap}
+.pill,.tabs,.circle{border:1px solid var(--line);background:#1a2a2e}
+.pill:hover,.circle:hover,.flat:hover{background:#2a3e41}
+.pill[aria-pressed="true"]{background:var(--sea);color:#102527}
+#live{font-weight:600;border:0;color:#092324;background:var(--sea)}
+#live:hover{background:#ddf3ec}
+#stage{min-width:0;overflow:hidden;position:relative;isolation:isolate;background:#0b1519}
+#stage:fullscreen{width:100vw;height:100vh}
+#surround{position:absolute;inset:-14%;background-position:center;background-size:cover;filter:blur(52px) saturate(.6);z-index:-1;opacity:.38}
+#viewport{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in;touch-action:none;user-select:none}
+#mount{position:relative;flex:none;transform-origin:center;box-shadow:0 0 48px #02060766}
+#mount img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#viewport.zoomed{cursor:grab}#viewport.zoomed:active{cursor:grabbing}
+#swap{position:absolute;inset:0;pointer-events:none}
+#mark{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 5px #081f2f8c;left:50%}
+#mark b{position:absolute;left:50%;top:50%;translate:-50% -50%;width:42px;height:42px;border-radius:50%;background:#fff;color:#0c1c20;display:grid;place-items:center;box-shadow:0 3px 15px #07191d40}
+#range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;pointer-events:auto;touch-action:none}
+#swap:focus-within #mark b{outline:3px solid var(--gold)}
+#swap span{position:absolute;top:15px;background:#0b191da1;font-size:12px;letter-spacing:.08em;border-radius:24px;padding:6px 15px}
+#leftLabel{left:16px}#rightLabel{right:16px}
+.circle{border-radius:100%;width:41px;height:41px;flex:none}
+.edge,.tools,#status,#hint{position:absolute;background:#0e2229a8;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.edge{top:50%;translate:0 -50%;width:44px;height:44px}
+#prev{left:max(15px,env(safe-area-inset-left))}#next{right:max(15px,env(safe-area-inset-right))}
+#status{top:50%;left:50%;translate:-50% -50%;padding:11px 19px;border-radius:28px;pointer-events:none;text-align:center}
+#hint{bottom:15px;left:18px;font-variant-numeric:tabular-nums;font-size:11px;letter-spacing:.1em;border-radius:22px;padding:6px 12px}
+.tools{bottom:15px;right:18px;border:1px solid var(--line);border-radius:30px;gap:0;padding:2px}
+.tools button,.tools a{width:37px;height:35px;border-radius:28px}
+.tools button:hover,.tools a:hover{background:#ffffff26;color:#fff}
+.tools svg{width:18px;height:18px}
+#shelf{min-width:0;background:linear-gradient(100deg,#10252a,#0a181c 74%)}
+.bar{min-height:85px;gap:18px}
+.title{min-width:0;gap:15px}
+#num{font-family:"SF Mono",ui-monospace,monospace;font-size:13px;color:var(--gold);letter-spacing:.09em;padding-right:16px;border-right:1px solid #ffffff42}
+h1,h2,p{margin:0}
+.intro{align-items:flex-start;flex-direction:column;gap:4px;min-width:0}
+h1,h2{font-family:"Songti SC",STSong,serif;font-weight:600;letter-spacing:.05em}
+h1{font-size:clamp(19px,1.8vw,28px);line-height:1.26;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#meta,#count{font-size:12px;color:var(--muted)}
+#meta{white-space:nowrap}
+.steps{gap:14px}
+.tabs{min-height:40px;background:#07141686;gap:1px;padding:3px;border-color:#ffffff1a}
+.tabs button{min-width:64px;min-height:32px;color:#c0d2d0;padding:0 12px;border-radius:22px;font-size:13px;letter-spacing:.04em}
+.tabs button[aria-pressed="true"]{color:#112427;background:var(--paper);font-weight:600}
+.tabs button:hover{color:var(--gold)}
+.tabs button[aria-pressed="true"]:hover{color:#193039}
+.film{padding:0 var(--inset);overflow:hidden;gap:16px}
+#rail{display:flex;flex:1;min-width:0;gap:9px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:4px}
+#rail::-webkit-scrollbar{display:none}
+.tile{display:block;border-radius:7px;position:relative;isolation:isolate;overflow:hidden;background:#314244;width:112px;aspect-ratio:16/9;flex:none}
+.tile img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 23%,#04141988);pointer-events:none}
+.tile span{position:absolute;bottom:4px;left:8px;z-index:2;font:11px/1.4 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
+.tile[aria-current=true],.tile:hover{outline:2px solid var(--gold);outline-offset:2px}
+#indexBtn{display:flex;flex-direction:column;min-width:74px;min-height:59px;gap:3px;letter-spacing:.04em;color:var(--sea);font-size:13px;border-left:1px solid var(--line);padding-left:16px}
+footer{color:var(--muted);font-size:11px;letter-spacing:.04em;min-height:39px;padding-top:5px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+footer nav{display:flex;gap:17px}footer a{color:var(--sea)}
+dialog{color:var(--paper);background:#0e2126;border:1px solid var(--line);border-radius:22px;padding:0;width:min(960px,94vw);box-shadow:0 40px 65px #0005;max-height:90dvh}
+dialog::backdrop{background:#030c11b5;backdrop-filter:blur(9px)}
+.dialogTop{padding:20px 24px 14px;position:sticky;top:0;z-index:4;background:#0e2126;border-bottom:1px solid var(--line)}
+.dialogTop .row{justify-content:space-between}h2{font-size:25px}
+#query{border:1px solid var(--line);padding:10px 15px;flex:1;min-width:80px;max-width:410px;background:#081a20;border-radius:22px;font-size:16px}
+#groups{display:flex;gap:9px;overflow-x:auto;padding:12px 0 3px;scrollbar-width:none}
+#groups button{font-size:13px;white-space:nowrap;border-radius:20px;padding:6px 13px;background:#ffffff0e}
+#groups button[aria-pressed=true]{color:#0d2629;background:var(--sea)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,42%),1fr));padding:22px 24px;gap:19px 14px}
+#grid button{width:100%;flex-direction:column;text-align:left;align-items:flex-start;justify-content:flex-start;gap:6px;font-size:13px}
+#grid .tile{width:100%;display:block}
+#grid button:hover .tile{outline:2px solid var(--gold)}
+#notice{padding:0 24px 30px;color:var(--muted)}
+body.clean #app{display:block}body.clean #stage{height:100%}
+body.clean header,body.clean #shelf,body.clean #hint{display:none}
+@media(max-width:940px){
+ .brand small{display:none}.flat{padding:0 7px}.row{gap:8px}
+ .bar{gap:8px}.title{gap:8px}#num{padding-right:8px}
+ .pill{padding:0 12px}#compare span{display:none}
+ .tabs button{min-width:50px;padding:0 10px}
+ .steps{gap:8px}
+}
+@media(max-width:740px){
+ :root{--inset:15px}
+ header{min-height:62px}
+ .brand svg{width:31px}.brand{gap:8px}.brand b{font-size:19px}
+ .row{gap:6px}.flat{padding:0 7px}
+ #return span,#tour span{display:none}
+ .bar{align-items:stretch;flex-direction:column;padding-block:13px;gap:13px}
+ .title,.steps{justify-content:flex-start}
+ .title{gap:11px}.steps{justify-content:space-between}
+ .tabs{flex:1}
+ .tabs button{min-width:0;padding:0 8px;flex:auto}
+ #compare span{display:inline}#compare{font-size:13px;gap:5px;padding:0 12px}
+ #compare svg{width:17px}
+ .tile{width:86px}.film{gap:9px}
+ #indexBtn{border-left:0;padding-left:0;min-width:54px;font-size:12px}
+ #hint{left:12px;bottom:10px;font-size:10px;letter-spacing:.02em}
+ .edge{width:35px;height:35px}
+ #prev{left:6px}#next{right:6px}
+ .tools{right:12px;bottom:10px}
+ footer{font-size:10px;letter-spacing:0}footer nav{gap:9px}
+ footer .wide{display:none}
+ .dialogTop{padding:16px 12px 9px}#grid{padding:15px 12px;gap:15px 10px}
+ #notice{padding:0 12px 25px}
+ h2{font-size:19px}.circle{flex-shrink:0}
+}
+@media(max-width:389px){
+ #compare span,#live svg{display:none}.brand{gap:4px}.brand b{font-size:17px}
+ .tabs button{padding:0 6px}
+}
+@media(max-height:615px) and (min-aspect-ratio:6/5){
+ #app{grid-template-rows:minmax(0,1fr) auto}.brand,.film,footer,#meta{display:none}
+ header{position:absolute;top:max(9px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));min-height:0;z-index:3;border:none;padding:3px;border-radius:24px;background:#0b191dcc;backdrop-filter:blur(9px)}
+ header .row{gap:3px}
+ header .flat,header .pill{min-height:33px;font-size:12px}
+ #tour{width:35px}
+ #swap span{top:initial;bottom:56px;padding:4px 11px}
+ .tools{right:max(12px,env(safe-area-inset-right))}
+ #hint{left:max(12px,env(safe-area-inset-left))}
+ .bar{min-height:57px;flex-direction:row;align-items:center;padding:6px max(14px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+ #stage{grid-row:1}.title{max-width:40%}#shelf{grid-row:2}
+ h1{font-size:17px}.tools{bottom:8px}.steps{gap:5px}
+ #compare span,#tour span,#num{display:none}
+ .tabs button{font-size:12px;min-width:37px}
+ #compactIndex{display:flex!important}
+}
+#annotation{display:none}
+@media(max-width:740px) and (min-height:650px) and (max-aspect-ratio:4/5){
+ body:not(.clean) #app{grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto}
+ body:not(.clean) #shelf,body:not(.clean) .bar{display:contents}
+ .title{grid-row:2;flex-direction:row-reverse;justify-content:space-between;padding:21px var(--inset) 18px}
+ h1{font-size:clamp(23px,6vw,31px)}
+ #num{border-left:1px solid var(--line);border-right:none;padding:3px 0 3px 14px}
+ #stage{grid-row:3}
+ #annotation{display:block;grid-row:4;margin:14px var(--inset) 0;font-size:13px;line-height:1.75;letter-spacing:.03em;color:#b8cccc}
+ .steps{grid-row:5;padding:16px var(--inset)}
+ .film{grid-row:6}footer{grid-row:7}
+ .tile{width:99px}
+ .intro{gap:8px}
+ body.clean #stage{height:100svh;height:100dvh}
+}
+@media(max-height:715px){#annotation{display:none}.steps{padding-block:11px}.title{padding-block:12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main id="app">
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 52 44" aria-hidden="true"><path d="M3 29 16.5 7l9 14L32 10l15 21" stroke="#fff" stroke-width="3.7"/><circle cx="42" cy="7.5" r="4" fill="#ffcd88" stroke="none"/><path d="M3 36q10-8 23-3.8t23-3.5M5 42q9-6 20-3t20-2" stroke-width="3"/></svg>
+  <div><b>东园光影</b><small>江西理工大学 · 三江校区</small></div>
+ </div>
+ <nav class="row">
+  <a id="tour" href="360.html" class="flat" aria-label="浏览 360 度全景"><svg viewBox="0 0 24 24"><path d="M2 10v7q10 7 20 0v-7M2 10q10 7 20 0M2 10q0-5 10-5t10 5M12 11v6"/></svg><span>全景</span></a>
+  <a id="archive" class="flat" href="https://github.com/ai-kunkun/jxust-sanjiang-east-3d/releases/latest" target="_blank" rel="noopener" title="4K 离线图集与源工程">下载 4K</a>
+  <a id="live" class="pill">进入漫游<svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+ </nav>
+</header>
+<section id="stage" aria-label="大图与同机位对比">
+ <div id="surround"></div>
+ <div id="viewport" tabindex="0" aria-label="双击放大，左右滑动切换机位">
+  <div id="mount">
+   <img id="primary" alt="">
+   <img id="secondary" alt="" hidden>
+   <div id="swap" hidden>
+    <span id="leftLabel">晴昼</span><span id="rightLabel">黄昏</span>
+    <div id="mark"><b><svg viewBox="0 0 24 24"><path d="m7 8-4 4 4 4m10-8 4 4-4 4M12 5v14"/></svg></b></div>
+    <input id="range" type="range" aria-label="对比左右两张图" min="0" max="100" value="50">
+   </div>
+  </div>
+ </div>
+ <button id="prev" class="circle edge" aria-label="上一机位"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+ <button id="next" class="circle edge" aria-label="下一机位"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+ <div id="hint">东园 · 三维重建</div>
+ <div class="tools">
+  <button id="compactIndex" title="全部机位" aria-label="全部机位" hidden><svg viewBox="0 0 24 24"><path d="M3 4h7v6H3zm11 0h7v6h-7zM3 14h7v6H3zm11 0h7v6h-7z"/></svg></button>
+  <button id="zoom" aria-label="放大或还原" title="放大或还原"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></button>
+  <a id="download" download aria-label="保存当前图片" title="保存当前图片"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
+  <button id="expand" aria-label="切换看图模式" title="切换看图模式（F）"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M4 15v5h5"/></svg></button>
+ </div>
+ <output id="status" role="status">正在载入图像</output>
+</section>
+<section id="shelf">
+ <div class="bar">
+  <div class="title">
+   <span id="num"></span>
+   <div class="intro"><h1 id="title" aria-live="polite"></h1><div id="meta"></div></div>
+  </div>
+  <p id="annotation"></p>
+  <div class="steps">
+   <div id="modes" class="tabs" role="group" aria-label="光照和天气"></div>
+   <button class="pill" id="compare" title="拖动查看同机位的两种光照（C）" aria-label="同机位对比" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2v20M8 5H4v14h4m8-14h4v14h-4"/></svg><span>对比</span></button>
+  </div>
+ </div>
+ <div class="film"><nav id="rail" aria-label="切换机位"></nav>
+  <button id="indexBtn"><svg viewBox="0 0 24 24"><path d="M3 4h7v6H3zm11 0h7v6h-7zM3 14h7v6H3zm11 0h7v6h-7z"/></svg>全部机位</button>
+ </div>
+ <footer><span><span id="count"></span><span class="wide">　/　Blender Cycles 三维渲染</span></span>
+  <nav><a id="source" href="https://github.com/ai-kunkun/jxust-sanjiang-east-3d/blob/main/SOURCES.md" rel="noopener" target="_blank">资料与估算</a><a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap<span class="wide"> contributors · ODbL</span></a></nav>
+ </footer>
+</section>
+</main>
+<dialog id="catalog">
+ <div class="dialogTop">
+  <div class="row">
+   <h2>机位目录</h2>
+   <input id="query" type="search" aria-label="搜寻机位" placeholder="搜索图书馆、C05…" autocomplete="off">
+   <button id="close" aria-label="关闭目录" class="circle"><svg viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></svg></button>
+  </div>
+  <nav id="groups" aria-label="机位分组"></nav>
+ </div>
+ <div id="grid"></div>
+ <p id="notice">非官方三维重建。基于东园 V08、校方公开资料与实拍构图，建筑尺寸、部分绿化和季节景观含估算。雪景为模拟。地图数据 © OpenStreetMap contributors，依 ODbL 1.0 提供。</p>
+</dialog>
+<script>
+'use strict'
+const {shots,offline,photoCount}={"shots":[{"id":"A01","title":"图书馆 · 湖畔","h":1.6,"modes":["day","dusk","night","snow"],"pano":true},{"id":"A02","title":"镜湖 · 西侧","h":2.3,"modes":["day","dusk","night","snow"],"pano":false},{"id":"A03","title":"图书馆 · 入馆","h":2,"modes":["day","dusk","night","snow"],"pano":false},{"id":"A04","title":"中轴长廊","h":2,"modes":["day","dusk"],"pano":false},{"id":"A05","title":"南阳门 · 校名石","h":8.3,"modes":["day","dusk","night","snow"],"pano":true},{"id":"A06","title":"金缘大道 · 靠西","h":2,"modes":["day","dusk"],"pano":false},{"id":"A07","title":"冶金广场 · 低空","h":67,"modes":["day","dusk"],"pano":false},{"id":"A08","title":"体育馆 · 西南向","h":8.3,"modes":["day","dusk","night","snow"],"pano":true},{"id":"A09","title":"文山楼 · 廊外","h":2,"modes":["day","dusk"],"pano":false},{"id":"A10","title":"宿舍区 · 路口","h":2.1,"modes":["day","dusk","night","snow"],"pano":false},{"id":"A11","title":"林梢 · 主轴斜俯","h":87,"modes":["day","dusk"],"pano":false},{"id":"A12","title":"东园 · 天际线","h":1530,"modes":["day","dusk"],"pano":false},{"id":"A13","title":"图书馆檐下","h":6.9,"modes":["day","dusk"],"pano":false},{"id":"A14","title":"桥头 · 中庭","h":3.6,"modes":["day","dusk"],"pano":false},{"id":"A15","title":"临水 · 低机位","h":1.4,"modes":["day","dusk","night","snow"],"pano":false},{"id":"A16","title":"廊灯 · 中轴尽端","h":2.3,"modes":["day","dusk"],"pano":false},{"id":"A17","title":"图书馆 · 正面","h":4.2,"modes":["day","dusk"],"pano":false},{"id":"B01","title":"体育馆 · 东入口","h":8.5,"modes":["day","dusk","night","snow"],"pano":false},{"id":"B02","title":"体育馆 · 南向挑檐","h":62,"modes":["day","dusk"],"pano":false},{"id":"B03","title":"风雨操场 · 泳池西南","h":2.1,"modes":["day","dusk"],"pano":false},{"id":"B04","title":"田径场 · 东侧上空","h":31,"modes":["day","dusk","night","snow"],"pano":true},{"id":"B05","title":"东园 · 体育组团","h":244,"modes":["day","dusk"],"pano":false},{"id":"B06","title":"体育馆东门 · 阶前","h":2,"modes":["day","dusk"],"pano":false},{"id":"B07","title":"篮球场 · 朝北","h":1.9,"modes":["day","dusk","night","snow"],"pano":false},{"id":"B08","title":"泳池 · 风雨操场","h":2.5,"modes":["day","dusk"],"pano":false},{"id":"C01","title":"南阳门 · 两院","h":97,"modes":["day","dusk"],"pano":false},{"id":"C02","title":"三实楼 · 西南前场","h":10.2,"modes":["day","dusk"],"pano":false},{"id":"C03","title":"濂溪楼 · 东南角","h":35,"modes":["day","dusk","night","snow"],"pano":false},{"id":"C04","title":"文山楼 · 课间","h":2.1,"modes":["day","dusk"],"pano":false},{"id":"C05","title":"阅道楼 · 西门","h":1.9,"modes":["day","dusk","night","snow"],"pano":true},{"id":"C06","title":"东区 · 十栋","h":2.5,"modes":["day","dusk"],"pano":false},{"id":"C07","title":"十栋 · 开敞内廊","h":1.9,"modes":["day","dusk","night","snow"],"pano":true},{"id":"C08","title":"思源阁 · 楼前","h":11.5,"modes":["day","dusk","night","snow"],"pano":false},{"id":"C09","title":"金色大道东 · 生活区","h":1.8,"modes":["day","dusk"],"pano":false},{"id":"C10","title":"笃实楼与力行楼","h":64,"modes":["day","dusk","night","snow"],"pano":false},{"id":"C11","title":"南阳门外 · 唐凤大道","h":2.2,"modes":["day","dusk"],"pano":false},{"id":"C12","title":"生活区 · 树下","h":1.9,"modes":["day","dusk"],"pano":false},{"id":"C13","title":"宿舍 · 南向阳台","h":8.5,"modes":["day","dusk"],"pano":false},{"id":"C14","title":"东园 · 东南远望","h":121,"modes":["day","dusk"],"pano":false},{"id":"C15","title":"三实楼与阅道楼 · 屋面","h":48,"modes":["day","dusk"],"pano":false},{"id":"C16","title":"西区 · 悯农堂","h":3.3,"modes":["day","dusk"],"pano":false},{"id":"D01","title":"冶金广场 · 仰望","h":2.1,"modes":["day","dusk","night","snow"],"pano":true},{"id":"D02","title":"中轴 · 南望北","h":2.1,"modes":["day","dusk"],"pano":false},{"id":"D03","title":"冶金长廊 · 斜行","h":2,"modes":["day","dusk","night","snow"],"pano":false},{"id":"D04","title":"红漆与格栅","h":2.2,"modes":["day","dusk"],"pano":false},{"id":"D05","title":"教学楼 · 干挂石材","h":2.1,"modes":["day","dusk"],"pano":false},{"id":"D06","title":"公寓区 · 路缘","h":1.1,"modes":["day","dusk"],"pano":false},{"id":"D07","title":"路牌 · 冶金广场","h":1.9,"modes":["day","dusk"],"pano":false},{"id":"D08","title":"北环岛 · 冶金女神","h":2.1,"modes":["day","dusk"],"pano":false},{"id":"D09","title":"文山阅道之间","h":48,"modes":["day","dusk"],"pano":false},{"id":"D10","title":"校训合影点","h":1.4,"modes":["day","dusk"],"pano":false},{"id":"D11","title":"冶金女神 · 侧面","h":7,"modes":["day","dusk","night","snow"],"pano":false},{"id":"D12","title":"阅道楼外","h":2,"modes":["day","dusk"],"pano":false},{"id":"E01","title":"北湖向南","h":2.3,"modes":["day","dusk"],"pano":false},{"id":"E02","title":"梅园与水湾","h":4.4,"modes":["day","dusk","night","snow"],"pano":false},{"id":"E03","title":"西南水岸","h":2.4,"modes":["day","dusk"],"pano":false},{"id":"E04","title":"西区林荫道","h":2.2,"modes":["day","dusk"],"pano":false},{"id":"E05","title":"北区中轴","h":2.1,"modes":["day","dusk"],"pano":false},{"id":"E06","title":"东门大道","h":2.1,"modes":["day","dusk"],"pano":false},{"id":"E07","title":"东湖向北","h":2.1,"modes":["day","dusk"],"pano":false},{"id":"E08","title":"西岸望拱桥","h":1.4,"modes":["day","dusk","night","snow"],"pano":true},{"id":"E09","title":"运动场南","h":2.4,"modes":["day","dusk"],"pano":false},{"id":"E10","title":"赣南实验室","h":28,"modes":["day","dusk"],"pano":false},{"id":"E11","title":"教学组团","h":20,"modes":["day","dusk"],"pano":false},{"id":"E12","title":"校门旗台","h":1.7,"modes":["day","dusk"],"pano":false},{"id":"E13","title":"东湖 · 近岸","h":2,"modes":["day","dusk","night","snow"],"pano":false},{"id":"E14","title":"东园向南","h":152,"modes":["day","dusk","night","snow"],"pano":true},{"id":"sunset","title":"图书馆 · 湖畔夕照","modes":["hero"],"weather":"afterglow"},{"id":"lawn","title":"图书馆 · 东草坪","modes":["hero"],"weather":"day"},{"id":"plaza","title":"冶金广场 · 阅道楼","modes":["hero"],"weather":"golden"}],"offline":false,"photoCount":181}
+const $=id=>document.getElementById(id)
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
+const root='https://ai-kunkun.github.io/jxust-sanjiang-east-3d/'
+const homes=offline?root+'detail/':'../detail/'
+const facets={day:'晴昼',dusk:'黄昏',night:'夜晚',snow:'积雪',hero:'实拍对位'}
+const catalog=$('catalog'),view=$('viewport'),mount=$('mount')
+const rail=$('rail'),range=$('range'),entries=[]
+const touch=new Map()
+const thumb=row=>'thumb/'+row.id+'.webp'
+const source=(key,mode)=>mode+'/'+key+(offline?(mode==='hero'?'.png':'.jpg'):'.webp')
+const idIndex=id=>shots.findIndex(s=>s.id.toLowerCase()===String(id).toLowerCase())
+const stationary=matchMedia('(prefers-reduced-motion: reduce)')
+let index=0,kind='dusk',pair=false,serial=0,group='全部',pointer=null,aspect=16/9
+let z=1,x=0,y=0,w=0,h=0,nightChoice='dusk'
+function button(text,run,base=''){
+ const element=document.createElement('button')
+ element.textContent=text
+ element.type='button'
+ element.className=base
+ element.onclick=run
+ return element
+}
+const annotations={
+ A01:'隔着湖面看图书馆转角。拖动对比线，观察遮阳格栅、门厅和水中倒影随光线变化。',
+ A02:'桥拱在湖面合成一圈。沿栏杆望向图书馆，近岸与远岸的树影交叠在一起。',
+ A03:'从入口台阶向上看，红色牌面和通高圆柱之间，留着几层开敞的回廊。',
+ A05:'视线从校名石越过旗杆，穿过冶金广场的红色印纹，落在图书馆正面。',
+ A08:'从西南角观察体育馆。外墙的白色折面板在下缘收起，露出内侧的橙色挑檐。',
+ B04:'从东看台一侧看田径场和远处的校舍。切换到全景，可以转身看到身后的体育场地。',
+ C05:'从广场这一侧望向阅道楼西门。嵌套石框、内退玻璃和两翼檐口按实拍比例调整。',
+ C07:'从内廊之间沿狭长的绿地向前看。切换到黄昏，比较两侧连廊的日照和灯光。',
+ D01:'从人行道抬头看冶金广场的红色雕塑，四面的印纹镂空，浅池沿着黑石基座展开。',
+ E08:'低矮的岸草、桥上青色栏杆和水中倒影，层层叠在西岸的视野里。',
+ E14:'从校园北侧回看南门。沿图书馆屋顶中线，可以辨认水系、广场和南侧教学组团。',
+ sunset:'站在东岸灯柱前看天色变暗。对照实拍估计取景点，保留馆名、檐口灯带和水面反光。',
+ plaza:'从高处俯看冶金广场的红色印纹，后方是阅道楼西门和体育馆。树龄与远处楼高为估计。',
+ lawn:'从东草坪仰望图书馆。蓝灰幕墙前是连续的竖向遮阳片，树列和绿坡参照实拍调整。'
+}
+function tile(row,elem){
+ elem.className='tile'
+ const img=new Image()
+ img.alt=''
+ img.loading='lazy'
+ img.decoding='async'
+ img.src=thumb(row)
+ const code=document.createElement('span')
+ code.textContent=row.id.toUpperCase()
+ elem.append(img,code)
+}
+function image(src){
+ const img=new Image()
+ img.src=src
+ return img.decode().then(()=>img)
+}
+function position(){
+ const panW=Math.max(0,(w*z-view.clientWidth)*.5)
+ const panH=Math.max(0,(h*z-view.clientHeight)*.5)
+ x=clamp(x,-panW,panW);y=clamp(y,-panH,panH)
+ mount.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+z+')'
+ view.classList.toggle('zoomed',z>1)
+}
+function fit(){
+ w=Math.min(view.clientWidth,view.clientHeight*aspect)
+ h=w/aspect
+ mount.style.width=w+'px'
+ mount.style.height=h+'px'
+ position()
+}
+function scale(value,mx,my){
+ const f=z;z=clamp(value,1,5)
+ if(Number.isFinite(mx)){
+   const b=view.getBoundingClientRect()
+   x+=(mx-b.x-b.width/2-x)*(1-z/f)
+   y+=(my-b.y-b.height/2-y)*(1-z/f)
+ }
+ position()
+}
+function slider(){
+ $('secondary').style.clipPath='inset(0 0 0 '+range.value+'%)'
+ $('mark').style.left=range.value+'%'
+}
+range.oninput=slider
+function moveDivider(e){
+ const b=range.getBoundingClientRect()
+ range.value=100*clamp((e.clientX-b.left)/Math.max(1,b.width),0,1)
+ slider()
+}
+range.onpointerdown=e=>{
+ e.preventDefault()
+ range.setPointerCapture(e.pointerId)
+ range.focus({preventScroll:true})
+ moveDivider(e)
+}
+range.onpointermove=e=>{if(range.hasPointerCapture(e.pointerId))moveDivider(e)}
+range.onpointerup=e=>{if(range.hasPointerCapture(e.pointerId)){moveDivider(e);range.releasePointerCapture(e.pointerId)}}
+const load=async (next,mode=kind,split=pair)=>{
+ const stamp=++serial
+ index=(next+shots.length)%shots.length
+ const row=shots[index]
+ const k=row.id,hero=!!row.weather
+ kind=row.modes.includes(mode)?mode:(hero?'hero':mode==='hero'?'day':'dusk')
+ if(kind!=='day'&&!hero)nightChoice=kind
+ pair=split&&!hero
+ const left=pair?'day':kind
+ const right=kind==='day'?(row.modes.includes(nightChoice)?nightChoice:'dusk'):kind
+ const slide=k+'/'+kind+(pair?'/compare':'')
+ try{history.replaceState(null,'','#'+slide)}catch{}
+ const ext=source(k,kind)
+ $('num').textContent=k.toUpperCase()
+ $('title').textContent=row.title
+ $('title').title=row.title
+ $('annotation').textContent=annotations[k]||(row.modes.length>2?'可切换晴昼、黄昏、夜晚和积雪。点「对比」拖动分隔线，查看同一机位下的光影差别。':'点「对比」拖动分隔线，查看相同角度的晴昼和黄昏。双击图片可以放大细节。')
+ $('meta').textContent=hero?'根据实拍构图估计的相机位置':'估计机位高度 '+row.h+' m　·　'+(row.pano?'另有 360° 全景':'东园三维外景')
+ document.title=row.title+' · 东园光影'
+ $('compare').hidden=hero
+ $('compare').setAttribute('aria-pressed',String(pair))
+ $('zoom').disabled=pair
+ $('leftLabel').textContent=facets[left]
+ $('rightLabel').textContent=facets[right]
+ $('modes').replaceChildren()
+ for(const key of row.modes){
+    const b=button(hero?'切换实拍对位机位':facets[key],()=>{
+      if(hero){openCatalog();group='实拍对位';filter()}
+      else load(index,key,false)
+    })
+    b.setAttribute('aria-pressed',String(kind===key))
+    $('modes').append(b)
+ }
+ $('tour').href='360.html#'+(row.pano?k:'A01')
+ $('tour').title=row.pano?'打开这个机位的全景':'浏览九个全景机位'
+ const look=row.weather||kind
+ $('live').href=homes+'?weather='+look+'#'+k
+ $('download').href=ext;$('download').download='JXUST-'+k+'-'+kind+ext.slice(ext.lastIndexOf('.'))
+ for(let i=0;i<entries.length;i++)entries[i].setAttribute('aria-current',String(i===index))
+ const active=entries[index]
+ rail.scrollTo({left:active.offsetLeft-rail.offsetLeft-(rail.clientWidth-active.clientWidth)/2,
+                 behavior:stationary.matches||stamp===1?'instant':'smooth'})
+ $('swap').hidden=$('secondary').hidden=true
+ $('status').hidden=false
+ $('status').textContent='正在载入图像'
+ $('hint').textContent='东园 · 三维重建'
+ $('surround').style.backgroundImage='url("'+thumb(row)+'")'
+ z=1;x=0;y=0
+ fit()
+ try{
+    const [one,two]=await Promise.all([image(source(k,left)),pair?image(source(k,right)):null])
+    if(serial!==stamp)return
+    const iw=one.naturalWidth,ih=one.naturalHeight
+    $('primary').alt=row.title+'，'+facets[left]+'三维渲染图'
+    $('primary').src=one.src
+    if(two){$('secondary').src=two.src;$('secondary').alt=row.title+'，'+facets[right]+'三维渲染图'}
+    $('swap').hidden=$('secondary').hidden=!two
+    $('surround').style.backgroundImage='url("'+one.src+'")'
+    $('hint').textContent=iw+' × '+ih+'　/　'+(two?'拖动对比':'Cycles')
+    aspect=iw/ih
+    slider()
+    fit()
+    $('status').hidden=true
+ }catch{
+   if(serial===stamp){
+     $('primary').removeAttribute('src')
+     $('primary').alt=''
+     $('status').textContent='图片未载入，重新选择这个机位即可重试'
+   }
+ }
+}
+for(const [i,row] of shots.entries()){
+ const b=button('',()=>load(i))
+ b.setAttribute('aria-label',row.id+' '+row.title)
+ b.title=row.id+' '+row.title
+ tile(row,b)
+ rail.append(b);entries.push(b)
+}
+const groups=['全部','实拍对位','校园中轴','体育区','教学生活','广场与雕塑','水岸与远景','有全景','有夜景']
+function filter(){
+ const query=$('query').value.trim().toLowerCase()
+ const buttons=[]
+ for(const [i,row] of shots.entries()){
+   const type=row.weather?1:row.id.charCodeAt(0)-63
+   if(!(group==='全部'||group===groups[type]||(group==='有全景'&&row.pano)||(group==='有夜景'&&row.modes.includes('night'))))continue
+   if(!(row.id+' '+row.title).toLowerCase().includes(query))continue
+   const b=button('',()=>{catalog.close();load(i)})
+   const img=document.createElement('span')
+   tile(row,img)
+   b.append(img,document.createTextNode(row.title))
+   buttons.push(b)
+ }
+ $('grid').replaceChildren(...buttons)
+ if(!buttons.length)$('grid').textContent='这个分组里没有匹配的机位。'
+ for(const b of $('groups').children)b.setAttribute('aria-pressed',String(b.textContent===group))
+ catalog.scrollTop=0
+}
+for(const name of groups)$('groups').append(button(name,()=>{group=name;filter()}))
+function openCatalog(){
+ $('query').value='';group='全部'
+ filter()
+ catalog.showModal()
+ $('close').focus()
+}
+$('indexBtn').onclick=$('compactIndex').onclick=openCatalog
+$('query').oninput=filter
+$('close').onclick=()=>catalog.close()
+catalog.onclick=e=>{if(e.target===catalog&&(!catalog.contains(document.elementFromPoint(e.clientX,e.clientY))||
+ Math.abs(e.clientX-innerWidth/2)>catalog.clientWidth/2||Math.abs(e.clientY-innerHeight/2)>catalog.clientHeight/2))catalog.close()}
+$('count').textContent=shots.length+' 个机位 · '+photoCount+' 张图'
+if(offline){$('archive').hidden=true;$('live').title='联网进入实时三维场景'}
+$('prev').onclick=()=>load(index-1)
+$('next').onclick=()=>load(index+1)
+$('compare').onclick=()=>{if(kind!=='hero')load(index,kind,!pair)}
+$('zoom').onclick=()=>scale(z>1?1:2.35)
+$('expand').onclick=()=>{document.body.classList.toggle('clean');requestAnimationFrame(fit)}
+view.ondblclick=e=>{if(!pair)scale(z>1?1:2.35,e.clientX,e.clientY)}
+view.addEventListener('wheel',e=>{
+ if(pair)return
+ e.preventDefault()
+ scale(z*Math.exp(-e.deltaY*.00178),e.clientX,e.clientY)
+},{passive:false})
+const distance=()=>{const [p,q]=touch.values();return Math.max(1,Math.hypot(p[0]-q[0],p[1]-q[1]))}
+view.onpointerdown=e=>{
+ if(pair||e.button!==0)return
+ view.setPointerCapture(e.pointerId)
+ touch.set(e.pointerId,[e.clientX,e.clientY])
+ pointer=touch.size===1&&z===1?[e.clientX,e.clientY]:null
+}
+view.onpointermove=e=>{
+ const p=touch.get(e.pointerId)
+ if(!p)return
+ const old=touch.size===2?distance():1
+ const dx=e.clientX-p[0],dy=e.clientY-p[1]
+ p[0]=e.clientX;p[1]=e.clientY
+ if(touch.size===2){
+   const [a,b]=touch.values()
+   scale(z*distance()/old,(a[0]+b[0])/2,(a[1]+b[1])/2)
+ }else if(touch.size===1&&z>1){x+=dx;y+=dy;position()}
+}
+view.onpointerup=e=>{
+ if(!touch.delete(e.pointerId))return
+ if(!touch.size&&pointer&&z===1){
+   const delta=pointer[0]-e.clientX
+   if(Math.abs(delta)>Math.max(47,Math.abs(e.clientY-pointer[1])*1.2))load(index+Math.sign(delta))
+ }
+ pointer=null
+}
+view.onpointercancel=view.onlostpointercapture=e=>{touch.delete(e.pointerId);pointer=null}
+window.addEventListener('keydown',e=>{
+ if(catalog.open||e.altKey||e.metaKey||e.ctrlKey||e.target===range&&e.key.startsWith('Arrow'))return
+ const f={ArrowLeft:()=>$('prev').click(),ArrowRight:()=>$('next').click(),
+   c:()=>$('compare').click(),f:()=>$('expand').click(),m:openCatalog,
+   Escape:()=>{if(z>1)scale(1);else if(pair)load(index,kind,false);else if(document.body.classList.contains('clean'))$('expand').click()}}[e.key]
+ if(f){e.preventDefault();f()}
+})
+function route(){
+ const [id,mode,split]=location.hash.slice(1).split('/')
+ load(Math.max(0,idIndex(id)),mode||'dusk',split==='compare')
+}
+new ResizeObserver(fit).observe(view)
+window.addEventListener('hashchange',route)
+route()
+</script>
+</body>
+</html>
